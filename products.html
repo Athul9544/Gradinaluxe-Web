@@ -1,0 +1,262 @@
+﻿<!DOCTYPE html>
+<html>
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>GRADINA Products | Designed to Go Wherever You Go</title>
+<meta name="description" content="GRADINA car tissue box - designed to go wherever you go. 120 soft tissues with 60 easy pulls in a premium compact box for everyday comfort on the road.">
+<meta property="og:title" content="GRADINA Products | Designed to Go Wherever You Go">
+<meta property="og:description" content="GRADINA car tissue box - designed to go wherever you go. 120 soft tissues with 60 easy pulls in a premium compact box for everyday comfort on the road.">
+<link rel="icon" type="image/png" sizes="32x32" href="images/gradina-logo.png">
+<link rel="icon" type="image/png" sizes="192x192" href="images/gradina-logo.png">
+<link rel="apple-touch-icon" sizes="180x180" href="images/apple-touch-icon.png">
+<meta name="theme-color" content="#F7F8FA">
+<link rel="preconnect" href="https://unpkg.com" crossorigin>
+<link rel="preload" as="script" href="https://unpkg.com/react@18.3.1/umd/react.production.min.js">
+<link rel="preload" as="script" href="https://unpkg.com/react-dom@18.3.1/umd/react-dom.production.min.js">
+<link rel="preload" as="image" href="images/products-banner.webp" fetchpriority="high">
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Anton&family=Archivo:wght@400;500;600;700;800&family=Space+Mono:wght@400;700&display=swap" rel="stylesheet">
+<style>
+  @media (max-width:820px){header{-webkit-backdrop-filter:none!important;backdrop-filter:none!important}}
+/* Ad Qube model nav: centered glass pill */
+  .glass-nav{-webkit-backdrop-filter:blur(14px) saturate(160%);backdrop-filter:blur(14px) saturate(160%);background:rgba(46,57,70,.55);border:1px solid rgba(255,255,255,.25);box-shadow:0 6px 24px rgba(24,31,39,.28)}
+  .ftDeskNav a:hover{background:rgba(255,255,255,.16)!important;color:#FFFFFF!important}
+  @media (max-width:900px){.ftDeskNav{display:none!important}.ftBurger{display:flex!important}.ftNavCta{display:none!important}}
+  @media (min-width:901px){.ftDeskNav{display:flex!important}.ftBurger{display:none!important}}
+  .ftOverlay:not([data-open="1"]){-webkit-backdrop-filter:none!important;backdrop-filter:none!important}
+  img{-webkit-user-drag:none}
+  *{box-sizing:border-box}
+  body{margin:0;background:#F7F8FA;color:#2E3946;font-family:'Archivo',system-ui,sans-serif;-webkit-font-smoothing:antialiased;text-rendering:optimizeLegibility}
+  *,*::before,*::after{-webkit-user-select:text!important;user-select:text!important}
+  a{color:#576675;text-decoration:none}
+  a:hover{color:#3E4B59}
+  ::selection{background:#F7F8FA;color:#2E3946}
+  .ftZoom{overflow:hidden}
+  .ftZoom img{display:block;width:100%;height:100%;transition:transform .55s cubic-bezier(.16,1,.3,1)}
+  .ftZoom:hover img{transform:scale(1.06)}
+  
+
+  @keyframes ftUp{from{opacity:0;transform:translateY(24px)}to{opacity:1;transform:none}}
+
+  .ftCardWrap{display:block;color:#2E3946}
+  .ftCard{position:relative;height:100%;border-radius:10px;padding:clamp(18px,1.8vw,24px);display:flex;flex-direction:column;gap:18px;color:#2E3946;transition:transform .5s cubic-bezier(.16,1,.3,1),box-shadow .5s cubic-bezier(.16,1,.3,1)}
+  .ftCardWrap .ftCard{background:#FFFFFF}
+  .ftCardWrap .ftCard{background:#FFFFFF}
+  .ftCardWrap .ftCard{background:#FFFFFF}
+  .ftCardWrap:hover .ftCard{transform:translateY(-4px);box-shadow:0 18px 36px -18px rgba(92,107,122,.18)}
+  .ftPaper{position:absolute;height:44px;border-radius:7px;transition:transform .5s cubic-bezier(.16,1,.3,1)}
+  .ftPaper1{left:10%;right:10%;top:0;background:rgba(247,248,250,.70)}
+  .ftPaper2{left:5%;right:5%;top:8px;background:rgba(247,248,250,.85)}
+  .ftCardWrap:hover .ftPaper1{transform:translateY(-6px) rotate(-2.2deg)}
+  .ftCardWrap:hover .ftPaper2{transform:translateY(-3px) rotate(1.6deg)}
+  @media (prefers-reduced-motion:reduce){.ftCard,.ftPaper{transition:none}.ftCardWrap:hover .ftCard,.ftCardWrap:hover .ftPaper1,.ftCardWrap:hover .ftPaper2{transform:none}}
+  .ftBurger span{transition:width .3s}
+  .ftBurger:hover span{width:20px!important}
+  .ftNavCta{display:none!important}.ftNavSpacer{display:block}
+  .ftSlide{width:240px;height:320px}
+  .ftMask{height:80px}
+  .ftDrawer{inset:0;transform:translateY(100%)}
+  .ftDrawer[data-open="1"]{transform:none;opacity:1!important}
+  .ftOverlay[data-open="1"]{opacity:1!important;pointer-events:auto!important}
+  .ftDrawer .ftMl{opacity:0;transform:translateX(32px);transition:all .5s cubic-bezier(.16,1,.3,1)}
+  .ftDrawer[data-open="1"] .ftMl{opacity:1;transform:none}
+  .ftDrawer[data-open="1"] .ftMl:nth-child(1){transition-delay:150ms}
+  .ftDrawer[data-open="1"] .ftMl:nth-child(2){transition-delay:210ms}
+  .ftDrawer[data-open="1"] .ftMl:nth-child(3){transition-delay:270ms}
+  .ftDrawer[data-open="1"] .ftMl:nth-child(4){transition-delay:330ms}
+  .ftDrawer[data-open="1"] .ftMl:nth-child(5){transition-delay:390ms}
+  .ftDrawer .ftMcta{opacity:0;transform:translateY(16px);transition:all .5s cubic-bezier(.16,1,.3,1)}
+  .ftDrawer[data-open="1"] .ftMcta{opacity:1;transform:none;transition-delay:450ms}
+  .ftDrawer[data-open="1"] .ftXa{transform:rotate(45deg)!important}
+  .ftDrawer[data-open="1"] .ftXb{transform:rotate(-45deg)!important}
+  @media (max-width:820px){.dlIndex{display:none!important}.dlCap{bottom:72px!important}.dlPanel{top:auto!important;bottom:72px;left:16px!important;right:16px!important;width:auto!important;text-align:left!important}.dlP2 .dlLinks{justify-content:flex-start!important}.dlProd{left:50%!important;right:auto!important;top:40%!important;width:min(112vw,620px)!important;height:auto!important;max-width:none!important}}
+  @media (min-width:901px){.ftNavCta{display:flex!important}.ftNavSpacer{display:none}}@media (min-width:640px){.ftSlide{width:320px;height:512px}.ftMask{height:100px}.ftDrawer{inset:0 0 0 auto;width:100%;max-width:384px;transform:translateX(100%)}}
+</style>
+
+</helmet>
+
+<header style="position:fixed;top:0;left:0;right:0;z-index:50;display:flex;align-items:center;justify-content:space-between;padding:16px clamp(16px,3vw,40px);background:transparent;pointer-events:none">
+    <a href="index.html" aria-label="Gradina home" style="pointer-events:auto;display:inline-flex;align-items:center;color:#FFFFFF;min-width:40px;min-height:40px"></a>
+    <nav class="ftDeskNav glass-nav" aria-label="Primary navigation" style="pointer-events:auto;position:absolute;left:50%;transform:translateX(-50%);top:14px;display:none;align-items:center;gap:4px;padding:8px 10px;border-radius:999px">
+      <a href="index.html" style="display:inline-flex;align-items:center;justify-content:center;font-family:'Archivo';font-weight:600;font-size:13px;letter-spacing:.01em;color:#FFFFFF;padding:10px 16px;border-radius:999px;transition:background .2s,color .2s;white-space:nowrap" style-hover="background:rgba(255,255,255,.16);color:#FFFFFF">Home</a>
+      <a href="products.html" style="display:inline-flex;align-items:center;justify-content:center;font-family:'Archivo';font-weight:600;font-size:13px;letter-spacing:.01em;color:#FFFFFF;padding:10px 16px;border-radius:999px;transition:background .2s,color .2s;white-space:nowrap" style-hover="background:rgba(255,255,255,.16);color:#FFFFFF">Shop</a>
+      <a href="contact.html" style="display:inline-flex;align-items:center;justify-content:center;font-family:'Archivo';font-weight:600;font-size:13px;letter-spacing:.01em;color:#FFFFFF;padding:10px 16px;border-radius:999px;transition:background .2s,color .2s;white-space:nowrap" style-hover="background:rgba(255,255,255,.16);color:#FFFFFF">Contact</a>
+    </nav>
+    <div style="pointer-events:auto;display:flex;align-items:center;gap:10px">
+      <button data-cart-btn="1" aria-label="Open cart" onclick="window.ftShop&&window.ftShop.openCart()" style="position:relative;display:inline-flex;align-items:center;justify-content:center;width:44px;height:44px;border-radius:999px;border:1px solid rgba(255,255,255,.35);background:rgba(46,57,70,.55);backdrop-filter:blur(12px);-webkit-backdrop-filter:blur(12px);cursor:pointer;color:#FFFFFF;box-shadow:0 4px 20px rgba(24,31,39,.25)"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="9" cy="21" r="1"/><circle cx="20" cy="21" r="1"/><path d="M1 1h4l2.68 13.39a2 2 0 0 0 2 1.61h9.72a2 2 0 0 0 2-1.61L23 6H6"/></svg><span data-cart-count style="display:none;position:absolute;top:-5px;right:-5px;min-width:20px;height:20px;padding:0 5px;border-radius:999px;background:#DCE2E9;color:#2E3946;font-size:11px;font-weight:700;line-height:20px;align-items:center;justify-content:center">0</span></button>
+      <a class="ftNavCta" href="contact.html" style="align-items:center;font-family:'Archivo';font-weight:600;font-size:14px;letter-spacing:.02em;color:#FFFFFF;background:rgba(46,57,70,.55);padding:11px 20px;border-radius:999px;transition:background .2s,color .2s" style-hover="background:rgba(46,57,70,.78);color:#FFFFFF">Get in touch</a>
+      <button class="ftBurger" aria-label="Open menu" onClick="{{ openMenu }}" style="background:rgba(46,57,70,.55);backdrop-filter:blur(12px);-webkit-backdrop-filter:blur(12px);border:1px solid rgba(255,255,255,.35);width:44px;height:44px;border-radius:999px;padding:0;cursor:pointer;display:none;flex-direction:column;align-items:center;justify-content:center;gap:5px;box-shadow:0 4px 20px rgba(24,31,39,.25)">
+        <span style="display:block;width:20px;height:1.5px;background:#E8EDF3;border-radius:99px"></span>
+        <span style="display:block;width:20px;height:1.5px;background:#E8EDF3;border-radius:99px"></span>
+      </button>
+    </div>
+  </header>
+
+  <div class="ftOverlay" data-open="{{ openFlag }}" onClick="{{ closeMenu }}" style="position:fixed;inset:0;z-index:60;background:rgba(46,57,70,.5);backdrop-filter:blur(4px);opacity:0;pointer-events:none;transition:all .5s cubic-bezier(.16,1,.3,1)"></div>
+  <aside class="ftDrawer" data-open="{{ openFlag }}" style="position:fixed;z-index:70;background:#F7F8FA;opacity:0;transition:all .5s cubic-bezier(.16,1,.3,1);display:flex;flex-direction:column;padding:clamp(16px,1.6vw,20px) clamp(16px,3vw,32px)">
+    <div style="display:flex;align-items:center;justify-content:space-between">
+      <a href="index.html" aria-label="Gradina home" style="display:inline-flex;align-items:center;color:#2E3946;min-width:40px;min-height:40px"></a>
+      <button aria-label="Close menu" onClick="{{ closeMenu }}" style="position:relative;width:40px;height:40px;border-radius:50%;border:0;background:transparent;cursor:pointer;display:flex;align-items:center;justify-content:center" style-hover="background:#E8EDF3">
+        <span class="ftXa" style="position:absolute;width:20px;height:1.5px;background:#E8EDF3;border-radius:99px;transform:translateY(-3px);transition:all .5s cubic-bezier(.16,1,.3,1)"></span>
+        <span class="ftXb" style="position:absolute;width:20px;height:1.5px;background:#E8EDF3;border-radius:99px;transform:translateY(3px);transition:all .5s cubic-bezier(.16,1,.3,1)"></span>
+      </button>
+    </div>
+    <nav style="margin-top:48px;display:flex;flex-direction:column">
+      <a class="ftMl" href="index.html" onClick="{{ closeMenu }}" style="display:block;padding:12px 0;font-family:'Archivo';font-weight:600;font-size:30px;line-height:1.2;color:#2E3946" style-hover="color:#576675">Home</a>
+      <a class="ftMl" href="products.html" onClick="{{ closeMenu }}" style="display:block;padding:12px 0;font-family:'Archivo';font-weight:600;font-size:30px;line-height:1.2;color:#2E3946" style-hover="color:#576675">Shop</a>
+      <a class="ftMl" href="contact.html" onClick="{{ closeMenu }}" style="display:block;padding:12px 0;font-family:'Archivo';font-weight:600;font-size:30px;line-height:1.2;color:#2E3946" style-hover="color:#576675">Contact</a>
+    </nav>
+    <div style="padding-top:48px">
+      <a class="ftMcta" href="contact.html" style="display:inline-flex;font-family:'Archivo';font-weight:600;font-size:14px;letter-spacing:.02em;color:#2E3946;background:#DCE2E9;padding:13px 24px;border-radius:2px" style-hover="background:#CFD7E0;color:#2E3946">Get in touch</a>
+    </div>
+  </aside>
+
+<main>
+
+  <section style="position:relative;background:#132238;color:#FFFFFF;overflow:hidden">
+    <div style="position:absolute;inset:0"><img src="images/products-banner.webp" alt="Paper products" fetchpriority="high" decoding="async" style="position:absolute;inset:0;display:block;width:100%;height:100%;object-fit:cover"></div>
+    <div style="position:absolute;inset:0;background:linear-gradient(95deg,rgba(24,20,26,.94) 0%,rgba(24,20,26,.78) 42%,rgba(24,20,26,.20) 100%);pointer-events:none"></div>
+    <div style="position:relative;max-width:1320px;margin:0 auto;padding:clamp(4rem,9vw,7rem) clamp(20px,5vw,80px);min-height:clamp(320px,38vw,520px);display:flex;flex-direction:column;justify-content:flex-end;pointer-events:auto">
+      <span style="font-family:'Space Mono',monospace;font-size:clamp(11px,1.1vw,13px);letter-spacing:.14em;color:#B9D1EA">GRADINA TISSUE PRODUCTS</span>
+      <h1 style="font-family:'Anton',sans-serif;font-size:clamp(2.6rem,8vw,6rem);line-height:.94;letter-spacing:-.02em;margin:clamp(16px,2.5vw,26px) 0 0">PRODUCTS</h1>
+      <p style="font-family:'Archivo';font-size:clamp(15px,1.2vw,18px);line-height:1.6;color:#B8C7D8;margin:clamp(16px,2vw,24px) 0 0;max-width:56ch">Gradina tissue products crafted for everyday hygiene, comfort, and quality.</p>
+    </div>
+  </section>
+
+
+
+  <section id="shop" style="background:#F7F8FA;border-top:1px solid #DCE2E9">
+    <div style="max-width:1320px;margin:0 auto;padding:clamp(3rem,6vw,5rem) clamp(20px,5vw,80px)">
+      <span style="font-family:'Space Mono',monospace;font-size:clamp(11px,1.1vw,13px);letter-spacing:.14em;color:#576675">OUR COMPANY PRODUCTS</span>
+      <div style="display:flex;align-items:flex-end;justify-content:space-between;gap:20px;flex-wrap:wrap;margin-top:18px">
+        <div>
+          <h2 style="font-family:'Archivo';font-weight:700;font-size:clamp(1.9rem,3.6vw,2.75rem);line-height:1.05;letter-spacing:-.015em;margin:0;color:#2E3946">Order Gradina products online.</h2>
+          <p style="font-family:'Archivo';font-size:clamp(15px,1.1vw,17px);line-height:1.62;color:#5F6D7B;margin:14px 0 0;max-width:60ch">Choose from Gradina’s tissue, disposable, and packaging essentials. Add items to your cart and place your order on WhatsApp — we’ll confirm availability, delivery, and payment directly.</p>
+        </div>
+        <div style="font-family:'Archivo';font-size:14px;color:#5F6D7B;background:#F7F8FA;border:1px solid #DCE2E9;padding:10px 14px;border-radius:999px">Fast confirmation via WhatsApp</div>
+      </div>
+      <div id="ftShopGrid" style="margin-top:clamp(2rem,4vw,3rem);display:grid;grid-template-columns:repeat(auto-fit,minmax(min(240px,100%),340px));gap:clamp(18px,2.5vw,28px);justify-content:start"></div>
+    </div>
+  </section>
+  <section id="custom" style="background:#E8EDF3;border-top:1px solid #DCE2E9">
+    <div style="max-width:1320px;margin:0 auto;padding:clamp(3rem,7vw,5rem) clamp(20px,5vw,80px);display:flex;flex-wrap:wrap;gap:24px 48px;align-items:flex-end;justify-content:space-between">
+      <div>
+        <span style="font-family:'Space Mono',monospace;font-size:clamp(11px,1.1vw,13px);letter-spacing:.14em;color:#576675">CUSTOM LOGO PRINTING</span>
+        <h2 style="font-family:'Archivo';font-weight:700;font-size:clamp(1.9rem,3.6vw,2.75rem);line-height:1.05;letter-spacing:-.015em;margin:18px 0 14px;max-width:18ch">Your choice, your brand.</h2>
+        <p style="font-family:'Archivo';font-size:clamp(15px,1.1vw,17px);line-height:1.62;color:#5F6D7B;margin:0;max-width:52ch">Customisation is available on selected Gradina tissue products and tissue boxes, made to suit your brand and business needs.</p>
+      </div>
+      <a href="contact.html" style="font-family:'Archivo';font-weight:600;font-size:15px;letter-spacing:.02em;color:#2E3946;background:#DCE2E9;padding:14px 28px;border-radius:2px;white-space:nowrap" style-hover="background:#CFD7E0">Ask about branding</a>
+    </div>
+  </section>
+
+  <footer style="background:#0E1215;color:#A8ABAD;border-top:1px solid rgba(255,255,255,.08)">
+    <div style="max-width:1100px;margin:0 auto;padding:48px clamp(20px,5vw,60px) 36px;text-align:center">
+      <a href="index.html" style="display:inline-block;margin-bottom:18px">
+        <img src="images/gradina-logo.png" alt="Gradina" style="display:block;height:48px;width:auto;margin:0 auto;object-fit:contain">
+      </a>
+      <p style="font-family:'Archivo';font-size:14px;line-height:1.6;color:#A8ABAD;margin:0 auto 26px;max-width:44ch">Soft, hygienic tissue and everyday essentials.</p>
+      <div style="display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:20px;max-width:720px;margin:0 auto">
+        <div>
+          <span style="font-family:'Space Mono',monospace;font-size:11px;letter-spacing:.14em;color:#A8ABAD">EXPLORE</span>
+          <div style="display:flex;flex-direction:column;gap:8px;margin-top:12px">
+            <a href="index.html" style="font-family:'Archivo';font-size:14px;color:#E8EDF3;text-decoration:none">Home</a>
+            <a href="products.html#shop" style="font-family:'Archivo';font-size:14px;color:#E8EDF3;text-decoration:none">Products</a>
+          </div>
+        </div>
+        <div>
+          <span style="font-family:'Space Mono',monospace;font-size:11px;letter-spacing:.14em;color:#A8ABAD">COMPANY</span>
+          <div style="display:flex;flex-direction:column;gap:8px;margin-top:12px">
+            <a href="products.html#custom" style="font-family:'Archivo';font-size:14px;color:#E8EDF3;text-decoration:none">Custom printing</a>
+            <a href="contact.html" style="font-family:'Archivo';font-size:14px;color:#E8EDF3;text-decoration:none">Contact</a>
+          </div>
+        </div>
+        <div>
+          <span style="font-family:'Space Mono',monospace;font-size:11px;letter-spacing:.14em;color:#A8ABAD">CONNECT</span>
+          <div style="display:flex;flex-direction:column;gap:8px;margin-top:12px">
+            <a href="tel:+918089718733" style="font-family:'Archivo';font-size:14px;color:#E8EDF3;text-decoration:none">+91 80897 18733</a>
+            <a href="mailto:gradinaluxe@gmail.com" style="font-family:'Archivo';font-size:14px;color:#E8EDF3;text-decoration:none;overflow-wrap:anywhere">gradinaluxe@gmail.com</a>
+          </div>
+        </div>
+      </div>
+    </div>
+    <div style="border-top:1px solid rgba(255,255,255,.14)">
+      <div style="max-width:1100px;margin:0 auto;padding:24px clamp(20px,5vw,60px) 28px;text-align:center">
+        <div style="display:flex;align-items:center;justify-content:center;gap:14px;margin-bottom:16px">
+          <a href="https://www.instagram.com/gradina_luxe?avpt=MW11aHY0ejFjMHM0NA%3D%3D&utm_source=qr" target="_blank" rel="noopener noreferrer" aria-label="Instagram" title="Instagram" style="display:inline-flex;align-items:center;justify-content:center;width:38px;height:38px;border-radius:50%;border:1px solid rgba(255,255,255,.22);color:#E8EDF3;text-decoration:none"><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="2" y="2" width="20" height="20" rx="5"/><circle cx="12" cy="12" r="4"/><circle cx="17.5" cy="6.5" r="1" fill="currentColor" stroke="none"/></svg></a>
+          <a href="#" onclick="return false;" aria-label="Facebook" title="Facebook" style="display:inline-flex;align-items:center;justify-content:center;width:38px;height:38px;border-radius:50%;border:1px solid rgba(255,255,255,.22);color:#E8EDF3;text-decoration:none"><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M18 2h-3a5 5 0 0 0-5 5v3H7v4h3v8h4v-8h3l1-4h-4V7a1 1 0 0 1 1-1h3z"/></svg></a>
+        </div>
+        <span style="font-family:'Space Mono',monospace;font-size:11px;letter-spacing:.1em;color:#A8ABAD">&copy; 2026 GRADINA</span>
+      </div>
+    </div>
+  </footer>
+
+</main>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props="{&quot;$preview&quot;:{&quot;width&quot;:&quot;100%&quot;,&quot;height&quot;:900},&quot;showPlaceholderLabels&quot;:{&quot;editor&quot;:&quot;boolean&quot;,&quot;default&quot;:true,&quot;tsType&quot;:&quot;boolean&quot;,&quot;section&quot;:&quot;Content&quot;}}">
+class Component extends DCLogic {
+  openMenu = () => { document.body.style.overflow = 'hidden'; this.setState({menu:true}); };
+  closeMenu = () => { document.body.style.overflow = ''; this.setState({menu:false}); };
+  componentDidMount(){
+    this.applyLayout();
+    window.addEventListener('resize', this._resize = () => this.applyLayout(), {passive:true});
+    setTimeout(() => this.applyLayout(), 80);
+  }
+  componentDidUpdate(){ this.applyLayout(); }
+  componentWillUnmount(){ window.removeEventListener('resize', this._resize); }
+
+  applyLayout(){
+    const show = this.props.showPlaceholderLabels !== false;
+    document.querySelectorAll('[data-ph]').forEach(el => { el.style.visibility = show ? 'visible' : 'hidden'; });
+  }
+
+  renderVals(){
+    const withImg = (arr) => arr.map(o => Object.assign({}, o, {
+      imgEl: o.img ? React.createElement('img', { src: o.img, alt: o.title, loading:'lazy', decoding:'async',
+        style: { position:'absolute', inset:0, width:'100%', height:'100%', objectFit:'cover', objectPosition: o.pos || '50% 50%' } }) : null
+    }));
+    return {
+      openMenu: this.openMenu, closeMenu: this.closeMenu, openFlag: (this.state && this.state.menu) ? '1' : '0',
+      gradina: withImg([
+        { rail:"FACIAL", title:"Gradina Facial Tissue Box", note:"Gentle facial tissues for home, office and hospitality.", ph:"[GRADINA FACIAL TISSUE BOX]", img:"images/product-facial-tissue.jpg", noImg:false },
+        { rail:"TOILET", title:"Gradina Facial Tissue Box", note:"Soft, strong 2-ply toilet tissue for everyday use.", ph:"[GRADINA FACIAL TISSUE BOX]", img:"images/product-toilet-roll-2.png", noImg:false }
+      ]),
+      specs: [
+        { name:"Gradina Facial Tissue Box", ply:"2 ply", gsm:"-", size:"Standard", pack:"1 box", moq:"On request" },
+        { name:"Gradina Facial Tissue Box", ply:"2 ply", gsm:"-", size:"Standard", pack:"1 pack", moq:"On request" }
+      ],
+      moq: [
+        { k:"Gradina Facial Tissue Box", v:"On request" },
+        { k:"Gradina Facial Tissue Box", v:"On request" }
+      ],
+      paper: [],
+      packing: []
+    };
+  }
+}
+</script>
+<script src="./apple-ui.js"></script>
+<script src="shop.js"></script>
+
+  <style>
+  .ftMobileBar{display:none}
+  @media (max-width:820px){
+    .ftMobileBar{display:grid;grid-template-columns:repeat(3,52px);justify-content:center;gap:12px;position:fixed;left:0;right:0;bottom:14px;z-index:9999;padding:0;background:transparent;border:0;box-shadow:none}
+    .ftMobileBarLink{display:flex;align-items:center;justify-content:center;width:52px;height:52px;border-radius:14px;background:#FFFFFF;border:1px solid #DCE2E9;color:#2E3946;text-decoration:none;box-shadow:0 6px 18px rgba(46,57,70,.10)}
+    .ftMobileBarLink[aria-current="page"]{background:#2E3946;color:#F7F8FA;border-color:#2E3946}
+    body{padding-bottom:84px}
+  }
+  </style>
+    <nav class="ftMobileBar" aria-label="Mobile quick navigation">
+    <a class="ftMobileBarLink" href="index.html" aria-label="Home"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 10.5 12 3l9 7.5"/><path d="M5 9.5V21h14V9.5"/></svg></a>
+    <a class="ftMobileBarLink" href="products.html" aria-label="Shop" aria-current="page"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 8V6a6 6 0 0 1 12 0v2"/><path d="M3 8h18l-1 13H4L3 8Z"/></svg></a>
+    <a class="ftMobileBarLink" href="contact.html" aria-label="Contact"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M22 16.9v3a2 2 0 0 1-2.18 2 19.8 19.8 0 0 1-8.63-3.07A19.5 19.5 0 0 1 4.17 12.81 19.8 19.8 0 0 1 1.11 4.14 2 2 0 0 1 3.09 2h3a2 2 0 0 1 2 1.72c.13 1 .37 1.98.72 2.92a2 2 0 0 1-.45 2.11L7.09 10a16 16 0 0 0 6.91 6.91l1.27-1.27a2 2 0 0 1 2.11-.45c.94.35 1.92.59 2.92.72A2 2 0 0 1 22 16.9Z"/></svg></a>
+  </nav>
+</body>
+</html>
