@@ -63,19 +63,13 @@
 
   function addToCart(id, qty){
     qty = qty || 1;
+    const p = PRODUCTS.find(x=>x.id===id);
     const cart = loadCart();
     const item = cart.find(x=>x.id===id);
-    if(item) {
-      item.qty += qty;
-      saveCart(cart);
-      openCart();
-      return;
-    }
-    const p = PRODUCTS.find(x=>x.id===id);
-    if(!p) return;
-    cart.push({id:p.id, name:p.name, price:p.price, unit:p.unit, img:p.img, qty:qty});
-    saveCart(cart);
-    openCart();
+    const name = (p && p.name) || (item && item.name) || 'Product';
+    const price = (p && p.price) || (item && item.price) || 120;
+    const msg = encodeURIComponent('Hi Gradina, I would like to order:\n' + name + ' x ' + qty + ' (₹' + price + ' each)\n\nPlease share availability and delivery details.');
+    window.open('https://wa.me/' + WA_NUMBER + '?text=' + msg, '_blank');
   }
   function setQty(id, delta){
     let cart = loadCart();
@@ -88,6 +82,7 @@
   function clearCart(){ saveCart([]); }
 
   function ensureCartUI(){
+    return; // Cart drawer removed by request.
     if(document.getElementById('ftCartDrawer')) return;
     const wrap = document.createElement('div');
     const states = ['Andhra Pradesh','Arunachal Pradesh','Assam','Bihar','Chhattisgarh','Goa','Gujarat','Haryana','Himachal Pradesh','Jharkhand','Karnataka','Kerala','Madhya Pradesh','Maharashtra','Manipur','Meghalaya','Mizoram','Nagaland','Odisha','Punjab','Rajasthan','Sikkim','Tamil Nadu','Telangana','Tripura','Uttar Pradesh','Uttarakhand','West Bengal','Andaman and Nicobar Islands','Chandigarh','Dadra and Nagar Haveli and Daman and Diu','Delhi','Jammu and Kashmir','Ladakh','Lakshadweep','Puducherry'];
@@ -269,20 +264,8 @@
     return 'Continue — pay ' + fmt(codAdvance()) + ' advance';
   }
 
-  function openCart(){
-    ensureCartUI(); renderCart(); updateCount();
-    var o=document.getElementById('ftCartOverlay');
-    var d=document.getElementById('ftCartDrawer');
-    if(!o||!d) return;
-    o.style.opacity='1';
-    o.style.pointerEvents='auto';
-    d.style.transform='translateX(0)';
-  }
-  function closeCart(){
-    const o=document.getElementById('ftCartOverlay'), d=document.getElementById('ftCartDrawer');
-    if(!o||!d) return;
-    o.style.opacity='0'; o.style.pointerEvents='none'; d.style.transform='translateX(110%)';
-  }
+  function openCart(){ /* cart drawer removed */ }
+  function closeCart(){ /* cart drawer removed */ }
   function priceFor(id, fallback){
     const p = PRODUCTS.find(x=>x.id===id);
     return p ? Number(p.price) || 0 : (Number(fallback) || 0);
@@ -789,13 +772,7 @@
   }
 
   function injectCartButton(){
-    // bind existing buttons first
-    const existing = document.querySelectorAll('[data-cart-btn]');
-    if(existing.length > 0){
-      existing.forEach(b=>{ if(!b.__ftBound){ b.__ftBound=true; b.addEventListener('click', function(e){ e.preventDefault(); e.stopPropagation(); openCart(); }); } });
-      updateCount();
-      return;
-    }
+    return; // Cart removed by request.
     const header = document.querySelector('header');
     if(!header) return;
     const containers = header.querySelectorAll('div');
