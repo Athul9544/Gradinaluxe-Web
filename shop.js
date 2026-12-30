@@ -1,4 +1,4 @@
-﻿(function(){
+(function(){
   const WA_NUMBER = (function(){
     try {
       const s = JSON.parse(localStorage.getItem('ft_admin_settings') || 'null');
@@ -63,13 +63,19 @@
 
   function addToCart(id, qty){
     qty = qty || 1;
-    const p = PRODUCTS.find(x=>x.id===id);
     const cart = loadCart();
     const item = cart.find(x=>x.id===id);
-    const name = (p && p.name) || (item && item.name) || 'Product';
-    const price = (p && p.price) || (item && item.price) || 120;
-    const msg = encodeURIComponent('Hi Gradina, I would like to order:\n' + name + ' x ' + qty + ' (₹' + price + ' each)\n\nPlease share availability and delivery details.');
-    window.open('https://wa.me/' + WA_NUMBER + '?text=' + msg, '_blank');
+    if(item) {
+      item.qty += qty;
+      saveCart(cart);
+      openCart();
+      return;
+    }
+    const p = PRODUCTS.find(x=>x.id===id);
+    if(!p) return;
+    cart.push({id:p.id, name:p.name, price:p.price, unit:p.unit, img:p.img, qty:qty});
+    saveCart(cart);
+    openCart();
   }
   function setQty(id, delta){
     let cart = loadCart();
@@ -82,7 +88,6 @@
   function clearCart(){ saveCart([]); }
 
   function ensureCartUI(){
-    return; // Cart drawer removed by request.
     if(document.getElementById('ftCartDrawer')) return;
     const wrap = document.createElement('div');
     const states = ['Andhra Pradesh','Arunachal Pradesh','Assam','Bihar','Chhattisgarh','Goa','Gujarat','Haryana','Himachal Pradesh','Jharkhand','Karnataka','Kerala','Madhya Pradesh','Maharashtra','Manipur','Meghalaya','Mizoram','Nagaland','Odisha','Punjab','Rajasthan','Sikkim','Tamil Nadu','Telangana','Tripura','Uttar Pradesh','Uttarakhand','West Bengal','Andaman and Nicobar Islands','Chandigarh','Dadra and Nagar Haveli and Daman and Diu','Delhi','Jammu and Kashmir','Ladakh','Lakshadweep','Puducherry'];
@@ -91,12 +96,19 @@
     wrap.innerHTML = `
       <div id="ftCartOverlay" style="position:fixed;inset:0;background:rgba(46,57,70,.45);z-index:90;opacity:0;pointer-events:none;transition:opacity .25s"></div>
       <aside id="ftCartDrawer" aria-label="Shopping cart" style="position:fixed;top:0;right:0;bottom:0;width:min(420px,calc(100vw - 24px));background:#F7F8FA;z-index:100;transform:translateX(110%);transition:transform .28s cubic-bezier(.16,1,.3,1);box-shadow:-10px 0 40px rgba(46,57,70,.12);display:flex;flex-direction:column;font-family:'Archivo',system-ui,sans-serif">
-        <div style="display:flex;align-items:center;justify-content:space-between;padding:20px 20px;border-bottom:1px solid #DCE2E9">
-          <div>
-            <div style="font-family:'Space Mono',monospace;font-size:11px;letter-spacing:.14em;color:#576675">YOUR CART</div>
-            <div id="ftCartSub" style="font-size:13px;color:#5F6D7B;margin-top:4px">0 items</div>
+        <div style="padding:22px 20px 18px;border-bottom:1px solid #DCE2E9;background:linear-gradient(180deg,#FFFFFF 0%,#F7F8FA 100%)">
+          <div style="display:flex;align-items:flex-start;justify-content:space-between;gap:12px">
+            <div style="display:flex;align-items:flex-start;gap:14px">
+              <div style="width:42px;height:42px;border-radius:12px;background:#2E3946;color:#F7F8FA;display:flex;align-items:center;justify-content:center;flex:0 0 42px;box-shadow:0 6px 16px rgba(46,57,70,.18)">
+                <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M6 8V6a6 6 0 1 1 12 0v2"/><path d="M3 8h18l-1 13H4L3 8Z"/></svg>
+              </div>
+              <div>
+                <div style="font-family:'Archivo',sans-serif;font-size:22px;line-height:1.1;font-weight:800;color:#2E3946;letter-spacing:-.01em">Your Cart</div>
+                <div id="ftCartSub" style="font-size:13px;color:#5F6D7B;margin-top:6px">0 items</div>
+              </div>
+            </div>
+            <button type="button" id="ftCartClose" aria-label="Close cart" style="width:40px;height:40px;border-radius:12px;border:1px solid #DCE2E9;background:#fff;color:#2E3946;font-size:20px;cursor:pointer;display:flex;align-items:center;justify-content:center;line-height:1">&times;</button>
           </div>
-          <button type="button" id="ftCartClose" aria-label="Close cart" style="width:40px;height:40px;border-radius:999px;border:1px solid #DCE2E9;background:#F7F8FA;cursor:pointer;font-size:20px;line-height:1;color:#2E3946">×</button>
         </div>
         <div id="ftCartItems" style="flex:1;overflow:auto;padding:16px 20px"></div>
         <div style="border-top:1px solid #DCE2E9;padding:16px 20px;background:#F7F8FA">
@@ -264,8 +276,20 @@
     return 'Continue — pay ' + fmt(codAdvance()) + ' advance';
   }
 
-  function openCart(){ /* cart drawer removed */ }
-  function closeCart(){ /* cart drawer removed */ }
+  function openCart(){
+    ensureCartUI(); renderCart(); updateCount();
+    var o=document.getElementById('ftCartOverlay');
+    var d=document.getElementById('ftCartDrawer');
+    if(!o||!d) return;
+    o.style.opacity='1';
+    o.style.pointerEvents='auto';
+    d.style.transform='translateX(0)';
+  }
+  function closeCart(){
+    const o=document.getElementById('ftCartOverlay'), d=document.getElementById('ftCartDrawer');
+    if(!o||!d) return;
+    o.style.opacity='0'; o.style.pointerEvents='none'; d.style.transform='translateX(110%)';
+  }
   function priceFor(id, fallback){
     const p = PRODUCTS.find(x=>x.id===id);
     return p ? Number(p.price) || 0 : (Number(fallback) || 0);
@@ -772,7 +796,13 @@
   }
 
   function injectCartButton(){
-    return; // Cart removed by request.
+    // bind existing buttons first
+    const existing = document.querySelectorAll('[data-cart-btn]');
+    if(existing.length > 0){
+      existing.forEach(b=>{ if(!b.__ftBound){ b.__ftBound=true; b.addEventListener('click', function(e){ e.preventDefault(); e.stopPropagation(); openCart(); }); } });
+      updateCount();
+      return;
+    }
     const header = document.querySelector('header');
     if(!header) return;
     const containers = header.querySelectorAll('div');
