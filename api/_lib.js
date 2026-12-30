@@ -149,7 +149,7 @@ function validateItems(rawItems, catalog) {
   if (!Array.isArray(rawItems) || !rawItems.length) throw new Error('Your cart is empty.');
   const merged = [];
   for (const entry of rawItems) {
-    if (!entry || !catalog[entry.id]) throw new Error('One of the items is not available in the catalogue.');
+    if (!entry || !Object.prototype.hasOwnProperty.call(catalog, entry.id) || catalog[entry.id].status === 'hidden') throw new Error('One of the items is not available in the catalogue.');
     const qty = Number(entry.qty);
     if (!Number.isInteger(qty) || qty < 1 || qty > 50) throw new Error('Invalid quantity for ' + catalog[entry.id].name);
     const existing = merged.find(m => m.id === entry.id);
@@ -158,6 +158,7 @@ function validateItems(rawItems, catalog) {
   }
   return merged.map(m => {
     const p = catalog[m.id];
+    if (p.stock != null && m.qty > Number(p.stock)) throw new Error(Number(p.stock) > 0 ? 'Only ' + p.stock + ' of ' + p.name + ' available.' : p.name + ' is out of stock.');
     return {
       id: m.id,
       name: p.name,
@@ -174,10 +175,24 @@ function validateItems(rawItems, catalog) {
   });
 }
 
-function calculateTotals(items, cfg) {
+const COUPONS = {
+  WELCOME10: { type: 'percent', value: 10, min: 0 },
+  GRADINA50: { type: 'flat', value: 50, min: 300 }
+};
+
+function calculateDiscount(subtotal, coupon) {
+  const c = COUPONS[String(coupon || '').trim().toUpperCase()];
+  if (!c || subtotal < (c.min || 0)) return 0;
+  return Math.min(c.type === 'percent' ? Math.round(subtotal * c.value / 100) : c.value, subtotal);
+}
+
+function calculateTotals(items, cfg, coupon) {
   const subtotal = items.reduce((s, i) => s + i.price * i.qty, 0);
-  const shipping = (cfg.freeShippingAbove > 0 && subtotal >= cfg.freeShippingAbove) ? 0 : cfg.shippingFee;
-  return { subtotal, shipping, total: subtotal + shipping };
+  const discount = calculateDiscount(subtotal, coupon);
+  const taxable = Math.max(0, subtotal - discount);
+  const shipping = (cfg.freeShippingAbove > 0 && taxable >= cfg.freeShippingAbove) ? 0 : cfg.shippingFee;
+  const tax = 0;
+  return { subtotal, discount, shipping, tax, total: taxable + shipping + tax };
 }
 
 function makeOrderId() {
@@ -380,7 +395,7 @@ async function appendOrderToSheet(order, cfg) {
 
 module.exports = {
   getCatalog, getConfig, publicConfig, corsHeaders, send, handleOptions, readBody,
-  validateCustomer, validateItems, calculateTotals, makeOrderId,
+  validateCustomer, validateItems, calculateTotals, calculateDiscount, makeOrderId,
   signOrderRef, verifyOrderRef,
   createShiprocketShipment, shiprocketRequest, shiprocketLogin,
   createRazorpayOrder, verifyRazorpaySignature, ensurePaymentCaptured, appendOrderToSheet

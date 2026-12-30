@@ -118,14 +118,14 @@
     '  .ftDrawer{border-radius:28px 0 0 28px}',
     '  .ftDrawer::before{top:50%;left:8px;width:5px;height:38px;transform:translateY(-50%)}',
     '}',
-    '#ftCartDrawer{will-change:transform;touch-action:none;border-radius:28px 0 0 28px}',
+    '#ftCartDrawer{will-change:transform;touch-action:pan-y;border-radius:28px 0 0 28px}',
     '#ftCartDrawer::before{',
     '  content:"";position:absolute;top:50%;left:8px;width:5px;height:38px;',
     '  border-radius:99px;background:#DCE2E9;transform:translateY(-50%);pointer-events:none;',
     '}',
     '#ftCartDrawer[data-ft-dragging="1"]{transition:none!important}',
     '#ftCheckoutModal{align-items:flex-end;padding:0}',
-    '.ftSheetPanel{width:100%!important;max-height:92vh!important;border-radius:28px 28px 0 0!important;position:relative;touch-action:none;will-change:transform,opacity;opacity:0;transform:translateY(100%)}',
+    '.ftSheetPanel{width:100%!important;max-height:92vh!important;border-radius:28px 28px 0 0!important;position:relative;touch-action:pan-y;will-change:transform,opacity;opacity:0;transform:translateY(100%)}',
     '#ftCheckoutModal[data-open="1"] .ftSheetPanel{opacity:1;transform:translateY(0)}',
     '@media(min-width:700px){',
     '  #ftCheckoutModal{align-items:center;padding:20px}',
@@ -200,6 +200,7 @@
         elapsed -= dt;
       }
       st.apply(st.x);
+      if (!st.raf) return; /* stopped from inside apply */
       if (Math.abs(st.x - st.target) < 0.001 && Math.abs(st.v) < 0.006) {
         st.x = st.target; st.v = 0; st.running = false; st.last = 0; st.raf = 0;
         st.apply(st.x);
@@ -276,18 +277,34 @@
       return opts.isOpen();
     }
 
-    function inHandleArea(e) {
-      if (opts.handleOnly) {
-        var r = el.getBoundingClientRect();
-        if (opts.axis === 'y') return e.clientY - r.top <= 64;
-        return Math.abs(e.clientX - r.left) <= 64;
-      }
-      return true;
+    /* A spring-back still in flight must not fight a new drag. */
+    function stopSpring() {
+      var st = (states.get(el) || {}).sheetDrag;
+      if (!st || !st.raf) return;
+      cancelAnimationFrame(st.raf);
+      st.raf = 0; st.running = false; st.last = 0; st.v = 0;
+      el.classList.remove('ftSpringing');
     }
+
+    /* Only the grab-handle strip starts a drag. Capturing the pointer anywhere else
+       would swallow clicks on buttons/inputs and block scrolling inside the sheet. */
+    function inHandleArea(target, x, y) {
+      if (target && target.closest && target.closest('a,button,input,select,textarea,label,[role="button"]')) return false;
+      var r = el.getBoundingClientRect();
+      if (opts.axis === 'y') return el.scrollTop <= 0 && y - r.top <= 64;
+      return x - r.left <= 24;
+    }
+
+    /* Stop the browser from scrolling while the handle itself is being dragged. */
+    el.addEventListener('touchstart', function (e) {
+      var t = e.touches[0];
+      if (t && isOpen() && !reducedMotion() && inHandleArea(e.target, t.clientX, t.clientY) && e.cancelable) e.preventDefault();
+    }, { passive: false });
 
     el.addEventListener('pointerdown', function (e) {
       if (!isOpen() || reducedMotion()) return;
-      if (!inHandleArea(e)) return;
+      if (!inHandleArea(e.target, e.clientX, e.clientY)) return;
+      stopSpring();
       dragging = true;
       pointerId = e.pointerId;
       start = opts.axis === 'y' ? e.clientY : e.clientX;
@@ -320,7 +337,7 @@
       pointerId = null;
 
       var distance = current * opts.dismissSign;
-      var flick = velocity * opts.dismissSign > 0.55;
+      var flick = velocity * opts.dismissSign > 550; /* px per second */
       var threshold = (opts.axis === 'y' ? el.offsetHeight : el.offsetWidth) * 0.24;
       if (distance > threshold || flick) {
         el.style.transform = '';
@@ -336,11 +353,12 @@
         response: flick ? 0.8 : 0.36,
         damping: flick ? 0.3 : 1,
         apply: function (x) {
+          if (!isOpen()) { stopSpring(); return; } /* closed meanwhile: leave it closed */
           el.style.transform = opts.axis === 'y'
             ? 'translateY(' + x.toFixed(2) + 'px)'
             : 'translateX(' + x.toFixed(2) + 'px)';
         },
-        done: function () { el.style.transform = ''; }
+        done: function () { if (isOpen()) el.style.transform = ''; }
       });
     }
 
@@ -351,7 +369,7 @@
   function initMenuSheet() {
     var drawer = document.querySelector('.ftDrawer');
     var overlay = document.querySelector('.ftOverlay');
-    if (!drawer || !overlay) return false;
+    if (!drawer || !overlay || drawer.closest('x-dc')) return false;
 
     attachSheetDrag(drawer, {
       axis: window.innerWidth >= 640 ? 'x' : 'y',
@@ -472,7 +490,7 @@
     var retry = setInterval(function () {
       initMenuSheet();
       syncSheetState();
-      if (++tries > 20) clearInterval(retry);
+      if (++tries > 300) clearInterval(retry);
     }, 100);
   }
 

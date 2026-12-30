@@ -40,6 +40,7 @@
         <a href="index.html">Home</a>
         <a href="products.html">Products</a>
         <a href="contact.html">Contact</a>
+        <button data-cart-btn="1" aria-label="Open cart" style="position:relative;display:inline-flex;align-items:center;justify-content:center;width:44px;height:44px;border-radius:999px;border:1px solid rgba(255,255,255,.35);background:rgba(46,57,70,.55);backdrop-filter:blur(12px);-webkit-backdrop-filter:blur(12px);cursor:pointer;color:#FFFFFF;box-shadow:0 4px 20px rgba(24,31,39,.25)"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="9" cy="21" r="1"/><circle cx="20" cy="21" r="1"/><path d="M1 1h4l2.68 13.39a2 2 0 0 0 2 1.61h9.72a2 2 0 0 0 2-1.61L23 6H6"/></svg><span data-cart-count style="display:none;position:absolute;top:-5px;right:-5px;min-width:20px;height:20px;padding:0 5px;border-radius:999px;background:#DCE2E9;color:#2E3946;font-size:11px;font-weight:700;line-height:20px;align-items:center;justify-content:center">0</span></button>
       </nav>
     </div>
   </header>
@@ -70,7 +71,7 @@
             <div id="pdUnit" style="font-family:'Archivo';font-size:14px;color:#5F6D7B;padding-bottom:4px"></div>
           </div>
           <div style="margin-top:8px;font-size:13px;color:#388E3C;font-family:'Archivo';font-weight:600">Inclusive of all taxes</div>
-          <div style="margin-top:6px;font-size:14px;color:#2E7D32;font-family:'Archivo';font-weight:600">In stock</div>
+          <div id="pdStock" style="margin-top:6px;font-size:14px;color:#2E7D32;font-family:'Archivo';font-weight:600">In stock</div>
         </div>
 
         <div style="margin-top:20px">
@@ -185,10 +186,12 @@
       };
 
       function fmt(n){ return '₹' + Number(n||0).toLocaleString('en-IN'); }
+      // Same key as shop.js: server catalogue cache on the web, admin list for file:// previews
+      var CATALOG_KEY = location.protocol === 'file:' ? 'ft_admin_products' : 'ft_catalog_cache';
       function getCatalogMap(){
         var map = {};
         try {
-          var raw = localStorage.getItem('ft_admin_products');
+          var raw = localStorage.getItem(CATALOG_KEY);
           var list = raw ? JSON.parse(raw) : [];
           if (Array.isArray(list)) list.forEach(function(x){ if(x && x.id) map[x.id] = x; });
         } catch(e){}
@@ -196,8 +199,15 @@
       }
       function applyCatalog(){
         var map = getCatalogMap();
-        var base = products[id] || products['softra-facial-tissue'];
-        var live = map[id] || map[base.id] || null;
+        var base = products[id];
+        if (!base && map[id]) {
+          // Product added through the catalogue: build the page from its own data
+          var own = { src: map[id].img || 'images/gradina-logo.png', alt: map[id].name || '', fit: 'contain' };
+          base = { id: id, category: 'GRADINA TISSUE', title: map[id].name || id, desc: '', price: 0, unit: 'per box', images: [own] };
+        }
+        if (!base) base = products['softra-facial-tissue'];
+        if (baseProduct !== base && (!baseProduct || baseProduct.id !== base.id)) { baseProduct = base; renderImages(); }
+        var live = map[base.id] || null;
         var p = Object.assign({}, base);
         if (live) {
           if (live.name) p.title = live.name;
@@ -212,20 +222,29 @@
         document.getElementById('pdDesc').textContent = p.desc;
         document.getElementById('pdPrice').textContent = fmt(p.price);
         document.getElementById('pdUnit').textContent = p.unit;
+        var out = !!live && live.stock != null && live.stock !== '' && Number(live.stock) <= 0;
+        var stockEl = document.getElementById('pdStock');
+        stockEl.textContent = out ? 'Out of stock' : 'In stock';
+        stockEl.style.color = out ? '#B42318' : '#2E7D32';
+        ['pdAdd', 'pdBuyNow', 'pdAddSticky', 'pdBuySticky'].forEach(function(b){
+          var el = document.getElementById(b);
+          if (el) { el.disabled = out; el.style.opacity = out ? '.5' : ''; }
+        });
         return p;
       }
 
       var params = new URLSearchParams(window.location.search);
       var id = params.get('id');
-      var baseProduct = products[id] || products['softra-facial-tissue'];
+      var baseProduct = null;
+      var mainImg = document.getElementById('pdMainImg');
+      var thumbs = document.getElementById('pdThumbs');
       var p = applyCatalog();
 
-      var mainImg = document.getElementById('pdMainImg');
+      function renderImages(){
       mainImg.src = baseProduct.images[0].src;
       mainImg.alt = baseProduct.images[0].alt;
       mainImg.style.objectFit = baseProduct.images[0].fit || 'cover';
 
-      var thumbs = document.getElementById('pdThumbs');
       thumbs.innerHTML = '';
       baseProduct.images.forEach(function(img, idx){
         var btn = document.createElement('button');
@@ -248,6 +267,7 @@
         });
         thumbs.appendChild(btn);
       });
+      }
 
       var qtyInput = document.getElementById('pdQty');
       var minus = document.getElementById('pdQtyMinus');
@@ -274,7 +294,7 @@
       if (buyNow) buyNow.addEventListener('click', function(){
         var qty = getQty();
         if (window.ftShop && window.ftShop.addToCart) {
-          window.ftShop.addToCart(baseProduct.id, qty);
+          if (!window.ftShop.addToCart(baseProduct.id, qty)) return;
           setTimeout(function(){ var checkout = document.getElementById('ftCheckoutBtn'); if (checkout) checkout.click(); }, 250);
         } else { window.location.href = 'products.html#shop'; }
       });
@@ -284,7 +304,7 @@
         fetch('/api/products', { cache: 'no-store' }).then(function(r){ return r.ok ? r.json() : null; }).then(function(data){
           var list = data && Array.isArray(data.products) ? data.products : null;
           if (!list || !list.length) return;
-          try { localStorage.setItem('ft_admin_products', JSON.stringify(list)); } catch(e){}
+          try { localStorage.setItem(CATALOG_KEY, JSON.stringify(list)); } catch(e){}
           applyCatalog();
         }).catch(function(){});
       }

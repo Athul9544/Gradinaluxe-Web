@@ -122,6 +122,7 @@
       items: items,
       subtotal: Number(subtotal) || 0,
       shipping: Number(shipping) || 0,
+      discount: Number(raw.discount != null ? raw.discount : (t.discount != null ? t.discount : Math.max(0, (Number(subtotal) || 0) + (Number(shipping) || 0) - (Number(total) || 0)))) || 0,
       total: Number(total) || 0,
       payment: (payMethod.indexOf('cash') >= 0 || payMethod === 'cod') ? 'cod' : (payMethod || (raw.paymentId ? 'online' : '')),
       paymentId: raw.paymentId || raw['Payment ID'] || '',
@@ -187,6 +188,10 @@
         byId[s.id] = prev && prev.history && prev.history.length
           ? Object.assign({}, s, { status: prev.status, history: prev.history })
           : s;
+        // Keep details that exist only in this browser (the sheet has no such columns, or they were typed here)
+        if (prev) ['deliveryType', 'awbCode', 'courierName', 'advance', 'balanceDue', 'advancePaid', 'advanceReference'].forEach(function (k) {
+          if (prev[k]) byId[s.id][k] = prev[k];
+        });
         if (!prev) added++;
       });
       A.setOrders(Object.keys(byId).map(function (k) { return byId[k]; }));
@@ -440,7 +445,6 @@
               '<td>' + shortItems(o) + '</td><td>' + A.money(o.total) + '</td><td>' + deliverySelect(o.id, o.deliveryType) + '</td><td>' + statusSelect(o.id, o.status) + '</td>' +
               '<td class="btn-row"><button class="btn sm view-order" data-id="' + A.esc(o.id) + '">View</button><button class="btn sm danger del-order" data-id="' + A.esc(o.id) + '">Delete</button></td></tr>';
           }).join('') + '</tbody></table></div>' : '<div class="empty">No matching orders.</div>') +
-        '<div id="orderDetail"></div>' +
       '</div>';
     bindStatusSelects(el);
     bindDeliverySelects(el);
@@ -541,6 +545,7 @@
           (o.advance > 0 ? line('Balance on delivery', A.money(o.balanceDue)) : '') +
           (o.advanceReference ? line('Advance reference', A.esc(o.advanceReference)) : '') +
           line('Subtotal', A.money(o.subtotal)) +
+          (o.discount > 0 ? line('Discount', '-' + A.money(o.discount)) : '') +
           line('Shipping', A.money(o.shipping)) +
           '<div class="detail-line total"><span>Total</span><strong>' + A.money(o.total) + '</strong></div>' +
         '</div>' +
@@ -601,7 +606,7 @@
       '<table><thead><tr><th>Item</th><th>Qty</th><th>Price</th><th>Total</th></tr></thead><tbody>' +
       (o.items || []).map(function (i) {
         return '<tr><td>' + A.esc(i.name) + '</td><td>' + i.qty + '</td><td>' + A.money(i.price) + '</td><td>' + A.money(i.price * i.qty) + '</td></tr>';
-      }).join('') + '</tbody></table><p><strong>Subtotal:</strong> ' + A.money(o.subtotal) + '<br><strong>Shipping:</strong> ' + A.money(o.shipping) + '<br><strong>Total:</strong> ' + A.money(o.total) + '</p>';
+      }).join('') + '</tbody></table><p><strong>Subtotal:</strong> ' + A.money(o.subtotal) + (o.discount > 0 ? '<br><strong>Discount:</strong> -' + A.money(o.discount) : '') + '<br><strong>Shipping:</strong> ' + A.money(o.shipping) + '<br><strong>Total:</strong> ' + A.money(o.total) + '</p>';
     window.print();
     setTimeout(function () { area.hidden = true; area.innerHTML = ''; }, 500);
   };
@@ -610,7 +615,7 @@
   A.renderProducts = function () {
     var products = A.getProducts();
     var notice = localStorage.getItem(LS.hideNotice) === '1' ? '' :
-      '<div class="notice" id="prodSyncNotice"><div><strong>Price sync:</strong> Product edits save here right away. To publish names/prices to all customers and checkout, click <strong>Copy Catalog JSON</strong>, set <code>PRODUCT_CATALOG_JSON</code> in Vercel (project <code>gradina-web</code>), and redeploy. Stock/visibility need no extra step.</div>' +
+      '<div class="notice" id="prodSyncNotice"><div><strong>Price sync:</strong> Product edits save here right away. To publish names/prices to all customers and checkout, click <strong>Copy Catalog JSON</strong>, set <code>PRODUCT_CATALOG_JSON</code> in Vercel (project <code>gradina-web</code>), and redeploy. Stock and visibility are published the same way.</div>' +
       '<button class="btn sm" id="dismissProdNotice">Hide</button></div>';
     var el = document.getElementById('page-products');
     el.innerHTML =
@@ -624,7 +629,7 @@
         '<div class="form-row">' +
           '<div><label>Name *</label><input class="input" id="pfName" required></div>' +
           '<div><label>Price (INR) *</label><input class="input" id="pfPrice" type="number" min="1" required></div>' +
-          '<div><label>Stock</label><input class="input" id="pfStock" type="number" min="0" value="0"></div>' +
+          '<div><label>Stock (0 = out of stock)</label><input class="input" id="pfStock" type="number" min="0" value="100"></div>' +
           '<div><label>Unit</label><input class="input" id="pfUnit" value="box"></div>' +
         '</div>' +
         '<div class="form-row">' +
@@ -663,15 +668,15 @@
         unit: document.getElementById('pfUnit').value.trim() || 'box',
         status: document.getElementById('pfStatus').value,
         img: document.getElementById('pfImg').value.trim(),
-        note: document.getElementById('pfNote').value.trim(),
-        category: 'Gradina Tissue', sku: id || uid('SKU'), hsn: '4818', tax: 0,
-        weight: 0.35, length: 20, breadth: 12, height: 8
+        note: document.getElementById('pfNote').value.trim()
       };
+      // Defaults for new products only; editing keeps the existing SKU, weight and dimensions
+      var defaults = { category: 'Gradina Tissue', sku: id || uid('SKU'), hsn: '4818', tax: 0, weight: 0.35, length: 20, breadth: 12, height: 8 };
       if (id) {
         var idx = list.findIndex(function (p) { return p.id === id; });
-        if (idx >= 0) obj = Object.assign({}, list[idx], obj);
+        obj = Object.assign({}, defaults, idx >= 0 ? list[idx] : {}, obj);
         if (idx >= 0) list[idx] = obj; else list.push(obj);
-      } else list.push(obj);
+      } else list.push(Object.assign({}, defaults, obj));
       A.setProducts(list);
       A.toast(id ? 'Product updated' : 'Product added');
       A.render();

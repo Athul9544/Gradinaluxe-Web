@@ -139,7 +139,7 @@
       <a href="contact.html" style="display:inline-flex;align-items:center;justify-content:center;font-family:'Archivo';font-weight:600;font-size:13px;letter-spacing:.01em;color:#FFFFFF;padding:10px 16px;border-radius:999px;transition:background .2s,color .2s;white-space:nowrap" style-hover="background:rgba(255,255,255,.16);color:#FFFFFF">Contact</a>
     </nav>
     <div style="pointer-events:auto;display:flex;align-items:center;gap:10px">
-      <button data-cart-btn="1" aria-label="Open cart" onclick="window.ftShop&&window.ftShop.openCart()" style="position:relative;display:inline-flex;align-items:center;justify-content:center;width:44px;height:44px;border-radius:999px;border:1px solid rgba(255,255,255,.35);background:rgba(46,57,70,.55);backdrop-filter:blur(12px);-webkit-backdrop-filter:blur(12px);cursor:pointer;color:#FFFFFF;box-shadow:0 4px 20px rgba(24,31,39,.25)"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="9" cy="21" r="1"/><circle cx="20" cy="21" r="1"/><path d="M1 1h4l2.68 13.39a2 2 0 0 0 2 1.61h9.72a2 2 0 0 0 2-1.61L23 6H6"/></svg><span data-cart-count style="display:none;position:absolute;top:-5px;right:-5px;min-width:20px;height:20px;padding:0 5px;border-radius:999px;background:#DCE2E9;color:#2E3946;font-size:11px;font-weight:700;line-height:20px;align-items:center;justify-content:center">0</span></button>
+      <button data-cart-btn="1" aria-label="Open cart" style="position:relative;display:inline-flex;align-items:center;justify-content:center;width:44px;height:44px;border-radius:999px;border:1px solid rgba(255,255,255,.35);background:rgba(46,57,70,.55);backdrop-filter:blur(12px);-webkit-backdrop-filter:blur(12px);cursor:pointer;color:#FFFFFF;box-shadow:0 4px 20px rgba(24,31,39,.25)"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="9" cy="21" r="1"/><circle cx="20" cy="21" r="1"/><path d="M1 1h4l2.68 13.39a2 2 0 0 0 2 1.61h9.72a2 2 0 0 0 2-1.61L23 6H6"/></svg><span data-cart-count style="display:none;position:absolute;top:-5px;right:-5px;min-width:20px;height:20px;padding:0 5px;border-radius:999px;background:#DCE2E9;color:#2E3946;font-size:11px;font-weight:700;line-height:20px;align-items:center;justify-content:center">0</span></button>
       <a class="ftNavCta" href="contact.html" style="align-items:center;font-family:'Archivo';font-weight:600;font-size:14px;letter-spacing:.02em;color:#FFFFFF;background:rgba(46,57,70,.55);padding:11px 20px;border-radius:999px;transition:background .2s,color .2s" style-hover="background:rgba(46,57,70,.78);color:#FFFFFF">Get in touch</a>
       <button class="ftBurger" aria-label="Open menu" onClick="{{ openMenu }}" style="background:rgba(46,57,70,.55);backdrop-filter:blur(12px);-webkit-backdrop-filter:blur(12px);border:1px solid rgba(255,255,255,.35);width:44px;height:44px;border-radius:999px;padding:0;cursor:pointer;display:none;flex-direction:column;align-items:center;justify-content:center;gap:5px;box-shadow:0 4px 20px rgba(24,31,39,.25)">
         <span style="display:block;width:20px;height:1.5px;background:#E8EDF3;border-radius:99px"></span>
@@ -153,8 +153,8 @@
     <div style="display:flex;align-items:center;justify-content:space-between">
       <a href="index.html" aria-label="Gradina home" style="display:inline-flex;align-items:center;color:#2E3946;min-width:40px;min-height:40px"></a>
       <button aria-label="Close menu" onClick="{{ closeMenu }}" style="position:relative;width:40px;height:40px;border-radius:50%;border:0;background:transparent;cursor:pointer;display:flex;align-items:center;justify-content:center" style-hover="background:#E8EDF3">
-        <span class="ftXa" style="position:absolute;width:20px;height:1.5px;background:#E8EDF3;border-radius:99px;transform:translateY(-3px);transition:all .5s cubic-bezier(.16,1,.3,1)"></span>
-        <span class="ftXb" style="position:absolute;width:20px;height:1.5px;background:#E8EDF3;border-radius:99px;transform:translateY(3px);transition:all .5s cubic-bezier(.16,1,.3,1)"></span>
+        <span class="ftXa" style="position:absolute;width:20px;height:1.5px;background:#2E3946;border-radius:99px;transform:translateY(-3px);transition:all .5s cubic-bezier(.16,1,.3,1)"></span>
+        <span class="ftXb" style="position:absolute;width:20px;height:1.5px;background:#2E3946;border-radius:99px;transform:translateY(3px);transition:all .5s cubic-bezier(.16,1,.3,1)"></span>
       </button>
     </div>
     <nav style="margin-top:48px;display:flex;flex-direction:column">
@@ -859,8 +859,8 @@ class Component extends DCLogic {
       var tries = 0;
       (function boot(){
         var wrap = document.getElementById('ftProdScroll');
-        if(wrap){ bindDots(); update(); return; }
-        if(tries++ < 80) setTimeout(boot, 60);
+        if(wrap && !wrap.closest('x-dc')){ bindDots(); update(); return; }
+        if(tries++ < 1000) setTimeout(boot, 60);
       })();
     })();
   </script>

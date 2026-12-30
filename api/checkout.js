@@ -9,7 +9,7 @@ module.exports = async function handler(req, res) {
     const body = await lib.readBody(req);
     const customer = lib.validateCustomer(body.customer);
     const items = lib.validateItems(body.items, lib.getCatalog());
-    const totals = lib.calculateTotals(items, cfg);
+    const totals = lib.calculateTotals(items, cfg, body.coupon);
     const paymentMethod = body.paymentMethod === 'cod' ? 'cod' : 'online';
     const orderId = lib.makeOrderId();
 

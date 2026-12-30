@@ -38,7 +38,11 @@ function write(res, status, headers, body) {
 
 http.createServer(async (req, res) => {
   const url = new URL(req.url, 'http://' + (req.headers.host || 'localhost'));
-  const pathname = decodeURIComponent(url.pathname);
+  let pathname;
+  try { pathname = decodeURIComponent(url.pathname); }
+  catch (e) { return write(res, 400, { 'Content-Type': 'text/plain' }, 'Bad request'); }
+  // Never serve .env, .vercel or other hidden files
+  if (/(^|[\\/])\./.test(pathname)) return write(res, 404, { 'Content-Type': 'text/plain' }, 'Not found');
 
   if (pathname.startsWith('/api/')) {
     const name = pathname.slice(5).replace(/^\/+|\/+$/g, '');

@@ -11,9 +11,12 @@
     {id:'softra-toilet-roll', name:'Gradina Facial Tissue Box', price:120, unit:'pack', category:'Gradina Tissue', img:'images/product-toilet-roll-2-sq.webp', note:'Soft, strong 2-ply toilet tissue for everyday use.', stock:200, status:'active', sku:'GRD-TR-01', hsn:'4818', tax:0, weight:0.45, length:20, breadth:12, height:12}
   ];
 
+  // On the website the server catalogue is the source of truth; its last copy is cached here.
+  // 'ft_admin_products' belongs to the admin panel and must never be overwritten by the store.
+  const CATALOG_KEY = location.protocol === 'file:' ? 'ft_admin_products' : 'ft_catalog_cache';
   function loadProducts(){
     try {
-      const raw = localStorage.getItem('ft_admin_products');
+      const raw = localStorage.getItem(CATALOG_KEY);
       if(raw){
         const parsed = JSON.parse(raw);
         if(Array.isArray(parsed) && parsed.length) return parsed;
@@ -21,7 +24,6 @@
     } catch(e){}
     return DEFAULT_PRODUCTS.slice();
   }
-  function saveProducts(list){ localStorage.setItem('ft_admin_products', JSON.stringify(list)); }
   let PRODUCTS = loadProducts().filter(p=>p && p.status !== 'hidden');
 
   async function syncProductsFromServer(){
@@ -47,8 +49,11 @@
           unit: p.unit || l.unit || 'box'
         });
       });
-      // Keep a local copy for offline/admin preview, but server is the source of truth on web.
-      try { localStorage.setItem('ft_admin_products', JSON.stringify(PRODUCTS)); } catch(e){}
+      try { localStorage.setItem(CATALOG_KEY, JSON.stringify(PRODUCTS)); } catch(e){}
+      // Drop cart items that are no longer sold, otherwise checkout would be rejected.
+      const cart = loadCart();
+      const available = cart.filter(i=>i && PRODUCTS.some(p=>p.id===i.id));
+      if(available.length !== cart.length) saveCart(available); else renderCart();
       renderShopGrid();
       // Refresh product detail page if present
       if(typeof window.ftRefreshProductPage === 'function') window.ftRefreshProductPage();
@@ -61,31 +66,83 @@
   function cartTotal(){ return loadCart().reduce((s,i)=>{ const p=PRODUCTS.find(x=>x.id===i.id); const price=p?(Number(p.price)||0):(Number(i.price)||0); return s + (Number(i.qty)||0)*price; },0); }
   function fmt(n){ return '₹' + Number(n).toLocaleString('en-IN'); }
 
-  function addToCart(id, qty){
-    qty = qty || 1;
-    const cart = loadCart();
-    const item = cart.find(x=>x.id===id);
-    if(item) {
-      item.qty += qty;
-      saveCart(cart);
-      openCart();
-      return;
-    }
-    const p = PRODUCTS.find(x=>x.id===id);
-    if(!p) return;
-    cart.push({id:p.id, name:p.name, price:p.price, unit:p.unit, img:p.img, qty:qty});
-    saveCart(cart);
-    openCart();
+  let cartMsgTimer = null;
+  function showCartMessage(text, type){
+    clearTimeout(cartMsgTimer);
+    const box = document.getElementById('ftCartMsg');
+    if(!box) return;
+    if(!text){ box.style.display='none'; box.textContent=''; return; }
+    box.style.display='block';
+    box.textContent = text;
+    box.style.background = type === 'error' ? '#FEF3F2' : type === 'success' ? '#ECFDF3' : '#F3F7FB';
+    box.style.color = type === 'error' ? '#B42318' : type === 'success' ? '#067647' : '#4A5867';
+    box.style.border = '1px solid ' + (type === 'error' ? '#FECDCA' : type === 'success' ? '#ABEFC6' : '#DCE2E9');
+    if(type === 'success' || type === 'error') cartMsgTimer = setTimeout(function(){ showCartMessage(''); }, 3500);
   }
+  const MAX_PER_ORDER = 50; // same limit as the server (api/_lib.js)
+  function productStock(id){
+    const p = PRODUCTS.find(x=>x.id===id);
+    if(!p || p.stock == null || p.stock === '') return MAX_PER_ORDER;
+    const n = Number(p.stock);
+    return Number.isFinite(n) ? Math.min(MAX_PER_ORDER, Math.max(0, n)) : MAX_PER_ORDER;
+  }
+  function stockMessage(max){
+    if(max <= 0) return 'This product is out of stock.';
+    return max >= MAX_PER_ORDER ? 'You can order up to ' + MAX_PER_ORDER + ' of each product.' : 'Only ' + max + ' available in stock.';
+  }
+  const COUPONS = { WELCOME10: {type:'percent', value:10, min:0}, GRADINA50: {type:'flat', value:50, min:300} };
+  function appliedCoupon(){ try { return localStorage.getItem('ft_coupon') || ''; } catch(e){ return ''; } }
+  function saveAppliedCoupon(code){ try { if(code) localStorage.setItem('ft_coupon', code); else localStorage.removeItem('ft_coupon'); } catch(e){} }
+  function cartDiscount(subtotal){
+    const code = appliedCoupon();
+    const c = COUPONS[code];
+    if(!c || subtotal < (c.min || 0)) return 0;
+    const d = c.type === 'percent' ? Math.round(subtotal * c.value / 100) : c.value;
+    return Math.min(d, subtotal);
+  }
+  function cartTax(subtotal){ return 0; }
+  function cartTotals(){
+    const cart = normalizeCart(loadCart());
+    const subtotal = cart.reduce((s,i)=>s + Number(i.price) * i.qty, 0);
+    const discount = cartDiscount(subtotal);
+    const taxable = Math.max(0, subtotal - discount);
+    const shipping = cart.length ? shippingFor(taxable) : 0;
+    const tax = cartTax(taxable);
+    return { cart, subtotal, discount, shipping, tax, total: taxable + shipping + tax };
+  }
+
+  function addToCart(id, qty){
+    qty = Math.max(1, Number(qty) || 1);
+    const p = PRODUCTS.find(x=>x.id===id);
+    if(!p) return false;
+    const cart = loadCart();
+    const max = productStock(id);
+    const existing = cart.find(x=>x.id===id);
+    const current = existing ? Number(existing.qty) || 0 : 0;
+    if(current + qty > max){
+      openCart();
+      showCartMessage(stockMessage(max), 'error');
+      return false;
+    }
+    if(existing) existing.qty = current + qty;
+    else cart.push({id:p.id, name:p.name, price:p.price, unit:p.unit, img:p.img, qty:qty});
+    saveCart(cart);
+    showCartMessage('Added to cart.', 'success');
+    openCart();
+    return true;
+  }
+  function removeItem(id){ saveCart(loadCart().filter(x=>x.id!==id)); }
   function setQty(id, delta){
     let cart = loadCart();
     const item = cart.find(x=>x.id===id); if(!item) return;
-    item.qty += delta;
-    if(item.qty <= 0) cart = cart.filter(x=>x.id!==id);
+    const max = productStock(id);
+    const next = (Number(item.qty) || 1) + delta;
+    if(delta > 0 && next > max){ showCartMessage(stockMessage(max), 'error'); return; }
+    if(next <= 0) cart = cart.filter(x=>x.id!==id);
+    else item.qty = next;
     saveCart(cart);
   }
-  function removeItem(id){ saveCart(loadCart().filter(x=>x.id!==id)); }
-  function clearCart(){ saveCart([]); }
+    function clearCart(){ saveCart([]); }
 
   function ensureCartUI(){
     if(document.getElementById('ftCartDrawer')) return;
@@ -94,8 +151,8 @@
     const inp = 'width:100%;padding:12px 14px;border:1px solid #DCE2E9;border-radius:6px;font:inherit;color:#2E3946;background:#FFFFFF;box-sizing:border-box';
     const lbl = 'display:grid;gap:6px;font-size:13px;font-weight:600;color:#4A5867';
     wrap.innerHTML = `
-      <div id="ftCartOverlay" style="position:fixed;inset:0;background:rgba(46,57,70,.45);z-index:90;opacity:0;pointer-events:none;transition:opacity .25s"></div>
-      <aside id="ftCartDrawer" aria-label="Shopping cart" style="position:fixed;top:0;right:0;bottom:0;width:min(420px,calc(100vw - 24px));background:#F7F8FA;z-index:100;transform:translateX(110%);transition:transform .28s cubic-bezier(.16,1,.3,1);box-shadow:-10px 0 40px rgba(46,57,70,.12);display:flex;flex-direction:column;font-family:'Archivo',system-ui,sans-serif">
+      <div id="ftCartOverlay" style="position:fixed;inset:0;background:rgba(46,57,70,.45);z-index:10010;opacity:0;pointer-events:none;transition:opacity .25s"></div>
+      <aside id="ftCartDrawer" aria-label="Shopping cart" style="position:fixed;top:0;right:0;bottom:0;width:min(420px,calc(100vw - 24px));background:#F7F8FA;z-index:10020;transform:translateX(110%);transition:transform .28s cubic-bezier(.16,1,.3,1);box-shadow:-10px 0 40px rgba(46,57,70,.12);display:flex;flex-direction:column;font-family:'Archivo',system-ui,sans-serif">
         <div style="padding:22px 20px 18px;border-bottom:1px solid #DCE2E9;background:linear-gradient(180deg,#FFFFFF 0%,#F7F8FA 100%)">
           <div style="display:flex;align-items:flex-start;justify-content:space-between;gap:12px">
             <div style="display:flex;align-items:flex-start;gap:14px">
@@ -112,24 +169,42 @@
         </div>
         <div id="ftCartItems" style="flex:1;overflow:auto;padding:16px 20px"></div>
         <div style="border-top:1px solid #DCE2E9;padding:16px 20px;background:#F7F8FA">
+          <div style="margin-bottom:12px">
+            <label for="ftCouponInput" style="display:block;font-size:12px;font-weight:700;color:#4A5867;margin-bottom:6px;letter-spacing:.02em">Coupon code</label>
+            <div style="display:flex;gap:8px">
+              <input id="ftCouponInput" type="text" placeholder="Enter code" style="flex:1;min-width:0;padding:11px 12px;border:1px solid #DCE2E9;border-radius:8px;font:inherit;font-size:14px;color:#2E3946;background:#fff;box-sizing:border-box">
+              <button type="button" id="ftApplyCoupon" style="padding:11px 14px;border:1px solid #2E3946;border-radius:8px;background:#fff;color:#2E3946;font-family:'Archivo';font-weight:700;font-size:13px;cursor:pointer;white-space:nowrap">Apply</button>
+            </div>
+            <div id="ftCouponMsg" style="min-height:18px;margin-top:6px;font-size:12px;line-height:1.4;color:#5F6D7B"></div>
+          </div>
           <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px">
             <span style="font-size:14px;color:#4A5867">Items total</span>
             <span id="ftCartTotal" style="font-size:16px;font-weight:700;color:#2E3946">₹0</span>
+          </div>
+          <div id="ftDiscountRow" style="display:none;justify-content:space-between;align-items:center;margin-bottom:8px">
+            <span style="font-size:14px;color:#2F7A4F">Discount <button type="button" id="ftRemoveCoupon" style="border:0;background:none;color:#8A3A3A;cursor:pointer;font-size:12px;text-decoration:underline;padding:0 0 0 6px">Remove</button></span>
+            <span id="ftCartDiscount" style="font-size:16px;font-weight:700;color:#2F7A4F">-₹0</span>
           </div>
           <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px">
             <span style="font-size:14px;color:#4A5867">Shipping</span>
             <span id="ftCartShipping" style="font-size:16px;font-weight:700;color:#2E3946">₹40</span>
           </div>
-          <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:14px;padding-top:8px;border-top:1px solid #E8EDF3">
-            <span style="font-size:15px;color:#2E3946;font-weight:700">Total</span>
-            <span id="ftCartPayable" style="font-size:22px;font-weight:700;color:#2E3946">₹40</span>
+          <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px">
+            <span style="font-size:14px;color:#4A5867">Tax</span>
+            <span id="ftCartTax" style="font-size:16px;font-weight:700;color:#2E3946">₹0</span>
           </div>
-          <button type="button" id="ftCheckoutBtn" style="width:100%;padding:14px 16px;border:0;border-radius:6px;background:#2E3946;color:#F7F8FA;font-family:'Archivo';font-weight:700;font-size:15px;cursor:pointer">Proceed to checkout</button>
-          <button type="button" id="ftClearCart" style="width:100%;padding:10px 16px;border:0;background:transparent;color:#5F6D7B;font-family:'Archivo';font-size:13px;cursor:pointer;margin-top:6px">Clear cart</button>
-          <div style="font-size:12px;color:#5F6D7B;margin-top:8px;line-height:1.5">Each product ₹120 &bull; Shipping ₹40 &bull; Cash on Delivery available with ₹50 advance.</div>
+          <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:14px;padding-top:10px;border-top:1px solid #E8EDF3">
+            <span style="font-size:15px;color:#2E3946;font-weight:700">Total</span>
+            <span id="ftCartPayable" style="font-size:22px;font-weight:800;color:#2E3946">₹40</span>
+          </div>
+          <div id="ftCartMsg" style="display:none;margin-bottom:10px;padding:10px 12px;border-radius:8px;font-size:13px;line-height:1.45"></div>
+          <button type="button" id="ftCheckoutBtn" style="width:100%;padding:14px 16px;border:0;border-radius:8px;background:#2E3946;color:#F7F8FA;font-family:'Archivo';font-weight:700;font-size:15px;cursor:pointer">Proceed to checkout</button>
+          <button type="button" id="ftContinueShopping" style="width:100%;padding:12px 16px;border:1px solid #DCE2E9;border-radius:8px;background:#fff;color:#2E3946;font-family:'Archivo';font-weight:600;font-size:14px;cursor:pointer;margin-top:8px">Continue shopping</button>
+          <button type="button" id="ftClearCart" style="width:100%;padding:10px 16px;border:0;background:transparent;color:#5F6D7B;font-family:'Archivo';font-size:13px;cursor:pointer;margin-top:4px">Clear cart</button>
+          <div style="font-size:12px;color:#5F6D7B;margin-top:8px;line-height:1.5">Each product ₹120 &bull; Shipping ₹40 &bull; Pay online (UPI, cards, net banking) or Cash on Delivery.</div>
         </div>
       </aside>
-      <div id="ftCheckoutModal" style="position:fixed;inset:0;z-index:120;display:none;align-items:center;justify-content:center;padding:20px">
+      <div id="ftCheckoutModal" style="position:fixed;inset:0;z-index:10030;display:none;align-items:center;justify-content:center;padding:20px">
         <div id="ftCheckoutBackdrop" style="position:absolute;inset:0;background:rgba(46,57,70,.5)"></div>
         <div class="ftSheetPanel" style="position:relative;background:#F7F8FA;width:min(620px,100%);max-height:calc(100vh - 40px);overflow:auto;border-radius:10px;padding:24px;box-shadow:0 20px 60px rgba(46,57,70,.2);font-family:'Archivo',system-ui,sans-serif">
           <div style="display:flex;justify-content:space-between;align-items:flex-start;gap:16px;margin-bottom:18px">
@@ -164,7 +239,7 @@
                   </span>
                   <span style="min-width:0">
                     <span style="display:block;font-size:14px;font-weight:700;color:#2E3946">Cash on Delivery</span>
-                    <span id="ftCodCardNote" style="display:block;font-size:12px;color:#5F6D7B;margin-top:3px;line-height:1.45">Pay ₹50 advance now, balance on delivery</span>
+                    <span id="ftCodCardNote" style="display:block;font-size:12px;color:#5F6D7B;margin-top:3px;line-height:1.45">Pay when your order arrives</span>
                   </span>
                 </label>
                 <label class="ftPayOpt" data-pay="online" style="position:relative;display:flex;gap:12px;align-items:flex-start;padding:14px;border:1.5px solid #DCE2E9;border-radius:10px;background:#FFFFFF;cursor:pointer">
@@ -219,14 +294,35 @@
         const t = e.target;
         if(!t || !t.closest) return;
         if(t.closest('#ftCartClose')){ e.preventDefault(); closeCart(); return; }
-        if(t.closest('#ftClearCart')){ e.preventDefault(); clearCart(); return; }
-        if(t.closest('#ftCheckoutBtn')){ e.preventDefault(); openCheckout(); return; }
+        if(t.closest('#ftClearCart')){ e.preventDefault(); clearCart(); showCartMessage('Cart cleared.', 'success'); return; }
+        if(t.closest('#ftCheckoutBtn')){ e.preventDefault(); if(loadCart().length) openCheckout(); return; }
+        if(t.closest('#ftContinueShopping') || t.closest('[data-continue-shop]')){
+          e.preventDefault(); closeCart();
+          if(!location.pathname.endsWith('products.html')) location.href = 'products.html#shop';
+          return;
+        }
+        if(t.closest('#ftApplyCoupon')){
+          e.preventDefault();
+          const input = document.getElementById('ftCouponInput');
+          const msg = document.getElementById('ftCouponMsg');
+          const code = ((input && input.value) || '').trim().toUpperCase();
+          if(!code){ if(msg){ msg.style.color='#B42318'; msg.textContent='Please enter a coupon code.'; } return; }
+          if(!COUPONS[code]){ if(msg){ msg.style.color='#B42318'; msg.textContent='Invalid coupon code.'; } return; }
+          const tt = cartTotals();
+          if(tt.subtotal < (COUPONS[code].min || 0)){
+            if(msg){ msg.style.color='#B42318'; msg.textContent='Add ₹' + (COUPONS[code].min - tt.subtotal) + ' more to use ' + code + '.'; }
+            return;
+          }
+          saveAppliedCoupon(code); renderCart(); showCartMessage('Coupon ' + code + ' applied.', 'success');
+          return;
+        }
+        if(t.closest('#ftRemoveCoupon')){ e.preventDefault(); saveAppliedCoupon(''); renderCart(); showCartMessage('Coupon removed.', 'success'); return; }
         const inc = t.closest('[data-inc]');
         if(inc){ e.preventDefault(); e.stopPropagation(); addToCart(inc.getAttribute('data-inc'), 1); return; }
         const dec = t.closest('[data-dec]');
         if(dec){ e.preventDefault(); e.stopPropagation(); setQty(dec.getAttribute('data-dec'), -1); return; }
         const rem = t.closest('[data-remove]');
-        if(rem){ e.preventDefault(); e.stopPropagation(); removeItem(rem.getAttribute('data-remove')); return; }
+        if(rem){ e.preventDefault(); e.stopPropagation(); removeItem(rem.getAttribute('data-remove')); showCartMessage('Item removed.', 'success'); return; }
       });
     }
     document.getElementById('ftCheckoutClose').addEventListener('click', closeCheckout);
@@ -245,11 +341,11 @@
         if(radio) radio.checked = active;
       });
       const note = document.getElementById('ftCodAdvanceNote');
-      if(note) note.style.display = val === 'cod' ? 'flex' : 'none';
+      if(note) note.style.display = val === 'cod' && codAdvance() > 0 ? 'flex' : 'none';
       const noteAmt = document.getElementById('ftCodAdvanceNoteAmt');
       if(noteAmt) noteAmt.textContent = fmt(codAdvance()) + ' advance';
       const cardNote = document.getElementById('ftCodCardNote');
-      if(cardNote) cardNote.textContent = 'Pay ' + fmt(codAdvance()) + ' advance now, balance on delivery';
+      if(cardNote) cardNote.textContent = codCardNote();
       const b = document.getElementById('ftPlaceOrder');
       if(b && !b.disabled) b.textContent = val === 'cod' ? codButtonLabel() : 'Continue to payment';
       renderCheckoutSummary();
@@ -258,7 +354,15 @@
       opt.addEventListener('click', function(e){
         e.preventDefault();
         const input = document.getElementById('ftCoPay');
-        if(input) input.value = opt.getAttribute('data-pay') || 'cod';
+        const btn = document.getElementById('ftPlaceOrder');
+        if(btn && btn.disabled) return; // order is being created
+        const next = opt.getAttribute('data-pay') || 'cod';
+        if(input && input.value !== next){
+          input.value = next;
+          // Steps opened for the other payment method no longer apply
+          ['ftAdvanceStep','ftPayStep','ftCoErr'].forEach(function(id){ const el = document.getElementById(id); if(el) el.style.display = 'none'; });
+          clearCheckoutContext();
+        }
         syncPayMethodUI();
       });
     });
@@ -270,10 +374,15 @@
     document.getElementById('ftAdvanceConfirm').addEventListener('click', confirmCodAdvance);
   }
   function codAdvance(){
-    return Number(CONFIG.codAdvance != null ? CONFIG.codAdvance : 50) || 50;
+    const n = Number(CONFIG.codAdvance != null ? CONFIG.codAdvance : 50);
+    return Number.isFinite(n) ? n : 50;
+  }
+  function codCardNote(){
+    const selected = (document.getElementById('ftCoPay')||{}).value === 'cod';
+    return selected && codAdvance() > 0 ? 'Pay ' + fmt(codAdvance()) + ' advance now, balance on delivery' : 'Pay when your order arrives';
   }
   function codButtonLabel(){
-    return 'Continue — pay ' + fmt(codAdvance()) + ' advance';
+    return codAdvance() > 0 ? 'Continue — pay ' + fmt(codAdvance()) + ' advance' : 'Place order';
   }
 
   function openCart(){
@@ -309,55 +418,77 @@
   }
   function renderCart(){
     ensureCartUI();
-    const cart = normalizeCart(loadCart());
+    const t = cartTotals();
+    const cart = t.cart;
     saveCartSilently(cart);
     const el = document.getElementById('ftCartItems');
     const sub = document.getElementById('ftCartSub');
     const total = document.getElementById('ftCartTotal');
     const shipEl = document.getElementById('ftCartShipping');
+    const taxEl = document.getElementById('ftCartTax');
     const payableEl = document.getElementById('ftCartPayable');
+    const discountRow = document.getElementById('ftDiscountRow');
+    const discountEl = document.getElementById('ftCartDiscount');
+    const couponMsg = document.getElementById('ftCouponMsg');
     if(!el) return;
     const count = cart.reduce((s,i)=>s+i.qty,0);
-    const subtotal = cart.reduce((s,i)=>s+(Number(i.price)||0)*i.qty,0);
-    const shipping = cart.length ? shippingFor(subtotal) : 0;
-    const payable = subtotal + shipping;
     sub.textContent = count + (count===1?' item':' items');
-    if (total) total.textContent = fmt(subtotal);
-    if (shipEl) shipEl.textContent = shipping === 0 ? 'Free' : fmt(shipping);
-    if (payableEl) payableEl.textContent = fmt(payable);
+    if (total) total.textContent = fmt(t.subtotal);
+    if (shipEl) shipEl.textContent = t.shipping === 0 ? 'Free' : fmt(t.shipping);
+    if (taxEl) taxEl.textContent = fmt(t.tax);
+    if (payableEl) payableEl.textContent = fmt(t.total);
+    if (discountRow) discountRow.style.display = t.discount > 0 ? 'flex' : 'none';
+    if (discountEl) discountEl.textContent = '-' + fmt(t.discount);
+    if (couponMsg) {
+      const code = appliedCoupon();
+      if(code && t.discount === 0){
+        couponMsg.style.color='#B42318';
+        couponMsg.textContent = 'Coupon ' + code + ' is not valid for this cart.';
+      } else if(code){
+        couponMsg.style.color='#067647';
+        couponMsg.textContent = code + ' applied (-' + fmt(t.discount) + ').';
+      } else {
+        couponMsg.style.color='#5F6D7B';
+        couponMsg.textContent = '';
+      }
+    }
     if(cart.length===0){
-      el.innerHTML = '<div style="padding:44px 10px;text-align:center;color:#5F6D7B"><div style="font-size:34px;margin-bottom:10px">&#128722;</div><div style="font-weight:700;color:#2E3946;margin-bottom:6px;font-size:16px">Your cart is empty</div><div style="font-size:14px;line-height:1.6">Add products to place your order.</div><a href="products.html#shop" style="display:inline-block;margin-top:16px;padding:12px 20px;background:#2E3946;color:#fff;border-radius:8px;text-decoration:none;font-weight:600;font-size:14px">Browse products</a></div>';
+      el.innerHTML = '<div style="padding:44px 10px;text-align:center;color:#5F6D7B"><div style="font-size:34px;margin-bottom:10px">&#128722;</div><div style="font-weight:700;color:#2E3946;margin-bottom:6px;font-size:16px">Your cart is empty</div><div style="font-size:14px;line-height:1.6">Add products to place your order.</div><button type="button" data-continue-shop style="display:inline-block;margin-top:16px;padding:12px 20px;background:#2E3946;color:#fff;border:0;border-radius:8px;text-decoration:none;font-weight:600;font-size:14px;cursor:pointer">Browse products</button></div>';
+      const checkoutBtn = document.getElementById('ftCheckoutBtn');
+      if(checkoutBtn) checkoutBtn.disabled = true;
       return;
     }
+    const checkoutBtn2 = document.getElementById('ftCheckoutBtn');
+    if(checkoutBtn2) checkoutBtn2.disabled = false;
     el.innerHTML = cart.map(item=>`
       <div style="display:flex;gap:14px;padding:16px 0;border-bottom:1px solid #E8EDF3;align-items:flex-start">
-        <img src="${item.img}" alt="${item.name}" style="width:78px;height:78px;object-fit:contain;border-radius:10px;background:#fff;border:1px solid #EDF1F5;flex:0 0 78px">
+        <img src="${item.img}" alt="${escapeHtml(item.name)}" style="width:78px;height:78px;object-fit:contain;border-radius:10px;background:#fff;border:1px solid #EDF1F5;flex:0 0 78px">
         <div style="flex:1;min-width:0">
-          <div style="font-weight:700;color:#2E3946;font-size:14px;line-height:1.35">${item.name}</div>
+          <div style="font-weight:700;color:#2E3946;font-size:14px;line-height:1.35">${escapeHtml(item.name)}</div>
           <div style="font-size:12px;color:#6B7A8A;margin-top:4px">${fmt(item.price)} / ${item.unit}</div>
           <div style="display:flex;align-items:center;justify-content:space-between;margin-top:12px;gap:10px;flex-wrap:wrap">
             <div style="display:inline-flex;align-items:center;border:1px solid #D7DFE8;border-radius:8px;overflow:hidden;background:#fff">
-              <button type="button" data-dec="${item.id}" aria-label="Decrease quantity" style="width:32px;height:32px;border:0;background:#F7F8FA;cursor:pointer;font-size:16px;color:#2E3946">-</button>
-              <span style="width:34px;text-align:center;font-size:13px;font-weight:700;color:#2E3946">${item.qty}</span>
-              <button type="button" data-inc="${item.id}" aria-label="Increase quantity" style="width:32px;height:32px;border:0;background:#F7F8FA;cursor:pointer;font-size:16px;color:#2E3946">+</button>
+              <button type="button" data-dec="${item.id}" aria-label="Decrease quantity" style="width:36px;height:36px;border:0;background:#F7F8FA;cursor:pointer;font-size:17px;color:#2E3946">-</button>
+              <span style="width:36px;text-align:center;font-size:13px;font-weight:700;color:#2E3946">${item.qty}</span>
+              <button type="button" data-inc="${item.id}" aria-label="Increase quantity" style="width:36px;height:36px;border:0;background:#F7F8FA;cursor:pointer;font-size:17px;color:#2E3946" ${item.qty >= productStock(item.id) ? 'disabled title="Maximum stock reached"' : ''}>+</button>
             </div>
             <div style="display:flex;align-items:center;gap:12px">
               <span style="font-size:15px;font-weight:700;color:#2E3946">${fmt(item.price * item.qty)}</span>
-              <button type="button" data-remove="${item.id}" aria-label="Remove item" style="border:0;background:none;color:#8A96A5;cursor:pointer;font-size:12px;padding:4px;text-decoration:underline">Remove</button>
+              <button type="button" data-remove="${item.id}" aria-label="Remove item" style="border:0;background:none;color:#8A96A5;cursor:pointer;font-size:12px;padding:6px;text-decoration:underline">Remove</button>
             </div>
           </div>
         </div>
       </div>`).join('');
-    // Cart item actions are handled by delegated click handlers on the drawer.
   }
-  function saveCartSilently(cart){
+    function saveCartSilently(cart){
     try { localStorage.setItem('ft_cart', JSON.stringify(cart)); } catch(e){}
   }
 
   function updateCount(){
     const count = cartCount();
     document.querySelectorAll('[data-cart-count]').forEach(el=>{
-      el.textContent = count;
+      if(el.closest('x-dc')) return;
+      if(el.textContent !== String(count)) el.textContent = count;
       el.style.display = count>0 ? 'inline-flex' : 'none';
     });
   }
@@ -370,6 +501,7 @@
       const r = await fetch(API_BASE + '/config');
       if(r.ok) CONFIG = await r.json();
     } catch(e){}
+    renderCart(); // shipping fee may differ from the built-in default
     const modal = document.getElementById('ftCheckoutModal');
     if(modal && modal.style.display === 'flex'){
       refreshPaymentOptions();
@@ -380,13 +512,14 @@
     const noteAmt = document.getElementById('ftCodAdvanceNoteAmt');
     if(noteAmt) noteAmt.textContent = fmt(codAdvance()) + ' advance';
     const cardNote = document.getElementById('ftCodCardNote');
-    if(cardNote) cardNote.textContent = 'Pay ' + fmt(codAdvance()) + ' advance now, balance on delivery';
-    const onlineOpt = document.querySelector('.ftPayOpt[data-pay="online"]');
-    if (onlineOpt) onlineOpt.style.display = CONFIG.onlineEnabled ? 'flex' : 'none';
+    if(cardNote) cardNote.textContent = codCardNote();
+    const codOpt = document.querySelector('.ftPayOpt[data-pay="cod"]');
+    const codOff = CONFIG.codEnabled === false;
+    if(codOpt) codOpt.style.display = codOff ? 'none' : 'flex';
     const payInput = document.getElementById('ftCoPay');
-    if (payInput && !CONFIG.onlineEnabled && payInput.value === 'online') payInput.value = 'cod';
+    if (payInput && codOff) payInput.value = 'online';
     const methods = document.getElementById('ftPayMethods');
-    if (methods) methods.style.gridTemplateColumns = CONFIG.onlineEnabled ? 'repeat(auto-fit,minmax(210px,1fr))' : '1fr';
+    if (methods) methods.style.gridTemplateColumns = codOff ? '1fr' : 'repeat(auto-fit,minmax(210px,1fr))';
     if (typeof window.ftSyncPayMethodUI === 'function') window.ftSyncPayMethodUI();
     else {
       const b = document.getElementById('ftPlaceOrder');
@@ -400,10 +533,11 @@
   }
 
   function renderCheckoutSummary(){
-    const cart = normalizeCart(loadCart());
-    const subtotal = cart.reduce((s,i)=>s+i.price*i.qty,0);
-    const shipping = cart.length ? shippingFor(subtotal) : 0;
-    const total = subtotal + shipping;
+    const t = cartTotals();
+    const cart = t.cart;
+    const subtotal = t.subtotal;
+    const shipping = t.shipping;
+    const total = t.total;
     const pay = (document.getElementById('ftCoPay')||{}).value || 'cod';
     const isCod = pay === 'cod';
     const advance = isCod ? Math.min(codAdvance(), total) : 0;
@@ -411,9 +545,12 @@
     const el = document.getElementById('ftCoSummary');
     if(!el) return;
     el.innerHTML = cart.map(i=>`<div style="display:flex;justify-content:space-between;gap:12px;padding:4px 0"><span>${escapeHtml(i.name)} × ${i.qty} (${fmt(i.price)} each)</span><strong>${fmt(i.price*i.qty)}</strong></div>`).join('')
+      + `<div style="display:flex;justify-content:space-between;gap:12px;padding-top:8px;margin-top:6px;border-top:1px solid #E8EDF3;color:#5F6D7B"><span>Items total</span><span>${fmt(subtotal)}</span></div>`
+      + (t.discount > 0 ? `<div style="display:flex;justify-content:space-between;gap:12px;color:#067647"><span>Discount (${escapeHtml(appliedCoupon())})</span><span>-${fmt(t.discount)}</span></div>` : '')
       + `<div style="display:flex;justify-content:space-between;gap:12px;padding-top:8px;margin-top:6px;border-top:1px solid #E8EDF3;color:#5F6D7B"><span>Shipping</span><span>${shipping===0?'FREE':fmt(shipping)}</span></div>`
+      + `<div style="display:flex;justify-content:space-between;gap:12px;padding-top:8px;margin-top:6px;border-top:1px solid #E8EDF3;color:#5F6D7B"><span>Tax</span><span>${fmt(t.tax)}</span></div>`
       + `<div style="display:flex;justify-content:space-between;gap:12px;padding-top:10px;margin-top:8px;border-top:1px solid #DCE2E9;font-weight:700;color:#2E3946"><span>Order total</span><span>${fmt(total)}</span></div>`
-      + (isCod ? `<div style="margin-top:10px;padding:10px 12px;background:#F3F7FB;border:1px solid #DCE2E9;border-radius:6px">
+      + (isCod && advance > 0 ? `<div style="margin-top:10px;padding:10px 12px;background:#F3F7FB;border:1px solid #DCE2E9;border-radius:6px">
           <div style="display:flex;justify-content:space-between;font-weight:700;color:#2E3946"><span>Advance to pay now</span><span>${fmt(advance)}</span></div>
           <div style="display:flex;justify-content:space-between;color:#5F6D7B;margin-top:4px"><span>Balance on delivery</span><span>${fmt(balance)}</span></div>
           <div style="font-size:12px;color:#5F6D7B;margin-top:6px">Cash on Delivery is confirmed after the ${fmt(advance)} advance is paid.</div>
@@ -421,7 +558,7 @@
       + (CONFIG.freeShippingAbove > 0 && subtotal < CONFIG.freeShippingAbove ? `<div style="font-size:12px;color:#5F6D7B;margin-top:6px">Add ${fmt(CONFIG.freeShippingAbove - subtotal)} more for free shipping.</div>` : '');
   }
 
-  function openCheckout(){
+    function openCheckout(){
     const cart = loadCart();
     if(cart.length===0){ openCart(); return; }
     ensureCartUI();
@@ -508,23 +645,28 @@
     document.getElementById('ftPayStep').style.display='none';
     document.getElementById('ftAdvanceStep').style.display='none';
     clearCheckoutContext();
-    setBusy(true, 'Creating your order…');
 
     const customer = {
       name:f.name, phone:f.phone, email:f.email, address1:f.address1, address2:f.address2,
       city:f.city, state:f.state, pincode:f.pincode, note:f.note
     };
-    const subtotal = cart.reduce((sum,i)=>sum+i.price*i.qty,0);
-    const shipping = cart.length ? shippingFor(subtotal) : 0;
-    const total = subtotal + shipping;
+    const tt = cartTotals();
+    const total = tt.total;
     const advance = f.pay === 'cod' ? Math.min(codAdvance(), total) : 0;
-    const fallbackOrder = { name:f.name, phone:f.phone, addr:[f.address1,f.address2,f.city,f.state,f.pincode].filter(Boolean).join(', '), note:f.note, pay:f.pay, cart, total, advance, balanceDue: Math.max(0,total-advance) };
+    const fallbackOrder = { name:f.name, phone:f.phone, addr:[f.address1,f.address2,f.city,f.state,f.pincode].filter(Boolean).join(', '), note:f.note, pay:f.pay, cart, total, advance, balanceDue: Math.max(0,total-advance), coupon: appliedCoupon() };
+
+    if(f.pay === 'online' && !CONFIG.onlineEnabled){
+      // Payment gateway keys are not set on the server yet: take the order on WhatsApp instead
+      showWhatsAppFallback(fallbackOrder, 'Pay online via WhatsApp', 'Send us your order on WhatsApp and we will share the UPI / online payment details for ' + fmt(total) + ' to confirm it.');
+      return;
+    }
+    setBusy(true, 'Creating your order…');
 
     try {
       const res = await fetch(API_BASE + '/checkout', {
         method:'POST',
         headers:{'Content-Type':'application/json'},
-        body: JSON.stringify({ customer, items: cart.map(i=>({id:i.id, qty:i.qty})), paymentMethod: f.pay })
+        body: JSON.stringify({ customer, items: cart.map(i=>({id:i.id, qty:i.qty})), paymentMethod: f.pay, coupon: appliedCoupon() })
       });
       const data = await res.json().catch(()=>({}));
       if(!res.ok) throw new Error(data.error || 'Checkout could not be started.');
@@ -556,7 +698,8 @@
         };
         new window.Razorpay(options).open();
       } else if(f.pay === 'cod'){
-        showCodAdvanceStep(context);
+        if(Number(data.advanceAmount) > 0) showCodAdvanceStep(context);
+        else await confirmCodAdvance(); // no advance configured: confirm straight away
       } else {
         await loadRazorpayScript();
         showProcessing('Secure payment', 'Complete your payment securely. Do not close this page.');
@@ -623,14 +766,14 @@
       clearCheckoutContext();
       finishOrder({
         orderId: data.orderId || ctx.orderId,
-        paymentLabel: 'Cash on Delivery (' + fmt(data.advanceAmount || ctx.advanceAmount) + ' advance paid)',
+        paymentLabel: ctx.advanceAmount > 0 ? 'Cash on Delivery (' + fmt(data.advanceAmount || ctx.advanceAmount) + ' advance paid)' : 'Cash on Delivery',
         totals: data.totals || ctx.totals,
         shipment: data.shipment,
         customer: ctx.customer,
         cart: ctx.cart,
         advance: data.advanceAmount || ctx.advanceAmount,
         balanceDue: data.balanceDue != null ? data.balanceDue : ctx.balanceDue,
-        advancePaid: true
+        advancePaid: ctx.advanceAmount > 0
       });
     } catch(e){
       showError(e.message);
@@ -703,6 +846,7 @@
         items: info.cart.map(i=>({id:i.id, name:i.name, price:i.price, qty:i.qty, unit:i.unit})),
         total: info.totals ? info.totals.total : cartTotal(),
         subtotal: info.totals ? info.totals.subtotal : cartTotal(),
+        discount: info.totals ? Number(info.totals.discount) || 0 : 0,
         shipping: info.totals ? info.totals.shipping : 0,
         payment: info.paymentLabel,
         paymentId: info.paymentId || '',
@@ -738,15 +882,18 @@
     if(sh.warning) html += '<div style="margin-top:8px;font-size:12px;color:#8A5A00">' + escapeHtml(sh.warning) + '</div>';
     msg.innerHTML = html;
     success.style.display='block';
+    success.scrollIntoView({behavior:'auto', block:'nearest'});
     document.getElementById('ftPayDone').onclick = function(){ closeCheckout(); resetCheckout(); };
+    saveAppliedCoupon('');
     saveCart([]);
   }
 
-  function showWhatsAppFallback(order){
+  function showWhatsAppFallback(order, title, text){
     const step = document.getElementById('ftPayStep');
-    document.getElementById('ftPayTitle').textContent = 'Order via WhatsApp';
-    document.getElementById('ftPayBody').textContent = 'Online checkout is not active yet. You can still send your order details to us on WhatsApp.';
+    document.getElementById('ftPayTitle').textContent = title || 'Order via WhatsApp';
+    document.getElementById('ftPayBody').textContent = text || 'Online checkout could not be completed. You can still send your order details to us on WhatsApp.';
     step.style.display='block';
+    setTimeout(function(){ step.scrollIntoView({behavior:'auto', block:'nearest'}); }, 0);
     let btn = document.getElementById('ftWaFallback');
     if(!btn){
       btn = document.createElement('button');
@@ -762,9 +909,9 @@
     const form = document.getElementById('ftCheckoutForm');
     if(form) form.style.display='grid';
     const pay = document.getElementById('ftCoPay');
-    if(pay) pay.value = 'cod';
+    if(pay) pay.value = CONFIG.onlineEnabled ? 'online' : 'cod';
     const btn = document.getElementById('ftPlaceOrder');
-    if(btn){ btn.disabled=false; btn.style.opacity='1'; btn.textContent = codButtonLabel(); }
+    if(btn){ btn.disabled=false; btn.style.display=''; btn.style.opacity='1'; btn.textContent = codButtonLabel(); }
     const step = document.getElementById('ftPayStep');
     if(step) step.style.display='none';
     const advStep = document.getElementById('ftAdvanceStep');
@@ -786,8 +933,8 @@
 
   function sendWhatsAppOrder(order){
     let msg = 'Hello Gradina, I would like to place an order:%0A%0A';
-    order.cart.forEach((i,n)=>{ msg += (n+1) + '. ' + i.name + ' x ' + i.qty + ' - ' + fmt(i.price*i.qty) + '%0A'; });
-    msg += '%0ATotal: ' + fmt(order.total) + '%0APayment method: ' + encodeURIComponent(order.pay);
+    order.cart.forEach((i,n)=>{ msg += (n+1) + '. ' + encodeURIComponent(i.name) + ' x ' + i.qty + ' - ' + fmt(i.price*i.qty) + '%0A'; });
+    msg += '%0ATotal: ' + fmt(order.total) + '%0APayment method: ' + encodeURIComponent(order.pay === 'cod' ? 'Cash on Delivery' : 'Online payment (UPI / card / net banking)');
     if(order.advance > 0) msg += '%0AAdvance: ' + fmt(order.advance) + '%0ABalance on delivery: ' + fmt(order.balanceDue);
     msg += '%0A%0AName: ' + encodeURIComponent(order.name) + '%0APhone: ' + encodeURIComponent(order.phone) + '%0AAddress: ' + encodeURIComponent(order.addr);
     if(order.note) msg += '%0ANote: ' + encodeURIComponent(order.note);
@@ -796,6 +943,7 @@
   }
 
   function injectCartButton(){
+    return; // Cart button is defined in page markup; do not mutate React-owned DOM.
     // bind existing buttons first
     const existing = document.querySelectorAll('[data-cart-btn]');
     if(existing.length > 0){
@@ -822,7 +970,8 @@
 
   function renderShopGrid(){
     const grid = document.getElementById('ftShopGrid');
-    if(!grid) return;
+    // Never touch the raw <x-dc> template: React adopts its markup and would crash on foreign nodes.
+    if(!grid || grid.closest('x-dc')) return;
     if(!PRODUCTS.length){
       grid.innerHTML = '<div style="padding:28px;border:1px solid #DCE2E9;border-radius:10px;background:#fff;color:#5F6D7B;font-family:Archivo,sans-serif">No products are available right now. Please check back soon.</div>';
       return;
@@ -831,12 +980,12 @@
       <article style="background:#FFFFFF;border:1px solid #DCE2E9;border-radius:10px;overflow:hidden;display:flex;flex-direction:column;box-shadow:0 6px 24px rgba(46,57,70,.04)">
         <a href="product.html?id=${encodeURIComponent(p.id)}" style="display:flex;flex-direction:column;flex:1;text-decoration:none;color:inherit">
           <div style="aspect-ratio:1/1;background:#FFFFFF;display:flex;align-items:center;justify-content:center;padding:12px;overflow:hidden">
-            <img src="${p.img}" alt="${p.name}" loading="lazy" style="width:100%;height:100%;object-fit:contain;display:block">
+            <img src="${escapeHtml(p.img)}" alt="${escapeHtml(p.name)}" loading="lazy" style="width:100%;height:100%;object-fit:contain;display:block">
           </div>
           <div style="padding:18px 18px 10px;display:flex;flex-direction:column;gap:10px;flex:1">
-            <div style="font-family:'Space Mono',monospace;font-size:10px;letter-spacing:.12em;color:#576675;text-transform:uppercase">${p.category}</div>
-            <h3 style="margin:0;font-family:'Archivo';font-size:20px;line-height:1.25;color:#2E3946;font-weight:700">${p.name}</h3>
-            <p style="margin:0;font-size:14px;line-height:1.6;color:#5F6D7B;flex:1">${p.note}</p>
+            <div style="font-family:'Space Mono',monospace;font-size:10px;letter-spacing:.12em;color:#576675;text-transform:uppercase">${escapeHtml(p.category)}</div>
+            <h3 style="margin:0;font-family:'Archivo';font-size:20px;line-height:1.25;color:#2E3946;font-weight:700">${escapeHtml(p.name)}</h3>
+            <p style="margin:0;font-size:14px;line-height:1.6;color:#5F6D7B;flex:1">${escapeHtml(p.note)}</p>
             <span style="font-family:'Archivo';font-size:13px;font-weight:700;color:#2E3946;text-decoration:underline;text-underline-offset:3px">View details &rarr;</span>
           </div>
         </a>
@@ -845,7 +994,7 @@
             <div style="font-size:22px;font-weight:800;color:#2E3946">${fmt(p.price)}</div>
             <div style="font-size:12px;color:#5F6D7B">per ${p.unit}</div>
           </div>
-          <button data-add="${p.id}" style="padding:12px 18px;border:0;border-radius:6px;background:#DCE2E9;color:#2E3946;font-family:'Archivo';font-weight:700;font-size:14px;cursor:pointer;white-space:nowrap">Add to cart</button>
+          <button data-add="${p.id}" ${productStock(p.id) <= 0 ? 'disabled' : ''} style="${productStock(p.id) <= 0 ? 'opacity:.55;' : ''}padding:12px 18px;border:0;border-radius:6px;background:#DCE2E9;color:#2E3946;font-family:'Archivo';font-weight:700;font-size:14px;cursor:pointer;white-space:nowrap">${productStock(p.id) <= 0 ? 'Out of stock' : 'Add to cart'}</button>
         </div>
       </article>`).join('');
     grid.querySelectorAll('[data-add]').forEach(b=>b.addEventListener('click',()=>addToCart(b.getAttribute('data-add'),1)));
@@ -861,11 +1010,24 @@
     injectCartButton();
     renderShopGrid();
     updateCount();
-    syncProductsFromServer();
+    if(!init.synced){ init.synced = true; loadConfig(); syncProductsFromServer(); }
   }
   if(document.readyState==='loading') document.addEventListener('DOMContentLoaded', init); else init();
   // also run after a short delay in case framework re-renders header
   setTimeout(init, 800);
   setTimeout(init, 2000);
-  window.ftShop = {addToCart, openCart, renderCart, updateCount};
+  // On slow connections the page may mount much later: fill the grid as soon as it appears.
+  setInterval(function(){
+    const grid = document.getElementById('ftShopGrid');
+    if(grid && !grid.childElementCount) renderShopGrid();
+    updateCount();
+  }, 400);
+  window.addEventListener('storage', function(e){
+    if(e.key === 'ft_cart' || e.key === 'ft_coupon'){
+      renderCart();
+      updateCount();
+      if(document.getElementById('ftCheckoutModal').style.display === 'flex') renderCheckoutSummary();
+    }
+  });
+  window.ftShop = {addToCart, openCart, renderCart, updateCount, cartTotals};
 })();
