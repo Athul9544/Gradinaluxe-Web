@@ -139,12 +139,36 @@
               <label style="${lbl}">State *<select id="ftCoState" style="${inp}" autocomplete="address-level1"><option value="">Select state</option>${states.map(s=>'<option value="'+s+'">'+s+'</option>').join('')}</select></label>
               <label style="${lbl}">Pincode *<input id="ftCoPin" style="${inp}" placeholder="6 digits" inputmode="numeric" maxlength="6" autocomplete="postal-code"></label>
             </div>
-            <label style="${lbl}">Payment method
-              <select id="ftCoPay" style="${inp};background:#F7F8FA">
-                <option value="cod">Cash on Delivery &mdash; ₹50 advance + balance on delivery</option>
-                <option value="online">Online payment &mdash; UPI, Card, Net Banking (Razorpay)</option>
-              </select>
-            </label>
+            <div style="display:grid;gap:8px">
+              <div style="font-size:13px;font-weight:600;color:#4A5867">Payment method</div>
+              <input type="hidden" id="ftCoPay" value="cod">
+              <div id="ftPayMethods" style="display:grid;grid-template-columns:repeat(auto-fit,minmax(210px,1fr));gap:10px">
+                <label class="ftPayOpt" data-pay="cod" style="position:relative;display:flex;gap:12px;align-items:flex-start;padding:14px;border:1.5px solid #2E3946;border-radius:10px;background:#F3F7FB;cursor:pointer">
+                  <input type="radio" name="ftPayMethod" value="cod" checked style="position:absolute;opacity:0;pointer-events:none">
+                  <span style="width:38px;height:38px;border-radius:10px;background:#2E3946;color:#fff;display:flex;align-items:center;justify-content:center;flex:0 0 38px">
+                    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="6" width="20" height="12" rx="2"/><circle cx="12" cy="12" r="2.5"/><path d="M6 12h.01M18 12h.01"/></svg>
+                  </span>
+                  <span style="min-width:0">
+                    <span style="display:block;font-size:14px;font-weight:700;color:#2E3946">Cash on Delivery</span>
+                    <span id="ftCodCardNote" style="display:block;font-size:12px;color:#5F6D7B;margin-top:3px;line-height:1.45">Pay ₹50 advance now, balance on delivery</span>
+                  </span>
+                </label>
+                <label class="ftPayOpt" data-pay="online" style="position:relative;display:flex;gap:12px;align-items:flex-start;padding:14px;border:1.5px solid #DCE2E9;border-radius:10px;background:#FFFFFF;cursor:pointer">
+                  <input type="radio" name="ftPayMethod" value="online" style="position:absolute;opacity:0;pointer-events:none">
+                  <span style="width:38px;height:38px;border-radius:10px;background:#EEF3F7;color:#2E3946;display:flex;align-items:center;justify-content:center;flex:0 0 38px">
+                    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="5" width="20" height="14" rx="2"/><path d="M2 10h20"/></svg>
+                  </span>
+                  <span style="min-width:0">
+                    <span style="display:block;font-size:14px;font-weight:700;color:#2E3946">Pay Online</span>
+                    <span style="display:block;font-size:12px;color:#5F6D7B;margin-top:3px;line-height:1.45">UPI, cards &amp; net banking</span>
+                  </span>
+                </label>
+              </div>
+              <div id="ftCodAdvanceNote" style="display:flex;align-items:flex-start;gap:10px;padding:12px 14px;border-radius:8px;background:#F7F8FA;border:1px solid #DCE2E9;color:#4A5867;font-size:13px;line-height:1.6">
+                <span style="width:28px;height:28px;border-radius:999px;background:#2E3946;color:#fff;display:inline-flex;align-items:center;justify-content:center;flex:0 0 28px;font-size:13px;font-weight:700">₹</span>
+                <span><strong style="color:#2E3946" id="ftCodAdvanceNoteAmt">₹50 advance</strong> is payable now to confirm Cash on Delivery. The remaining amount is paid at delivery.</span>
+              </div>
+            </div>
             <label style="${lbl}">Delivery note (optional)<input id="ftCoNote" style="${inp}" placeholder="Any delivery instructions"></label>
           </div>
           <div id="ftCoSummary" style="margin-top:16px;padding:14px;background:#FFFFFF;border:1px solid #DCE2E9;border-radius:8px;font-size:14px;color:#4A5867"></div>
@@ -180,11 +204,38 @@
     document.getElementById('ftCheckoutClose').addEventListener('click', closeCheckout);
     document.getElementById('ftCheckoutBackdrop').addEventListener('click', closeCheckout);
     document.getElementById('ftPlaceOrder').addEventListener('click', placeOrder);
-    document.getElementById('ftCoPay').addEventListener('change', function(){
-      renderCheckoutSummary();
+    function syncPayMethodUI(){
+      const val = (document.getElementById('ftCoPay')||{}).value || 'cod';
+      document.querySelectorAll('.ftPayOpt').forEach(function(opt){
+        const active = opt.getAttribute('data-pay') === val;
+        opt.style.borderColor = active ? '#2E3946' : '#DCE2E9';
+        opt.style.background = active ? '#F3F7FB' : '#FFFFFF';
+        opt.style.boxShadow = active ? '0 0 0 2px rgba(46,57,70,.06)' : 'none';
+        const icon = opt.querySelector('span');
+        if(icon){ icon.style.background = active ? '#2E3946' : '#EEF3F7'; icon.style.color = active ? '#fff' : '#2E3946'; }
+        const radio = opt.querySelector('input[type="radio"]');
+        if(radio) radio.checked = active;
+      });
+      const note = document.getElementById('ftCodAdvanceNote');
+      if(note) note.style.display = val === 'cod' ? 'flex' : 'none';
+      const noteAmt = document.getElementById('ftCodAdvanceNoteAmt');
+      if(noteAmt) noteAmt.textContent = fmt(codAdvance()) + ' advance';
+      const cardNote = document.getElementById('ftCodCardNote');
+      if(cardNote) cardNote.textContent = 'Pay ' + fmt(codAdvance()) + ' advance now, balance on delivery';
       const b = document.getElementById('ftPlaceOrder');
-      if(b && !b.disabled) b.textContent = this.value === 'cod' ? codButtonLabel() : 'Continue to payment';
+      if(b && !b.disabled) b.textContent = val === 'cod' ? codButtonLabel() : 'Continue to payment';
+      renderCheckoutSummary();
+    }
+    document.querySelectorAll('.ftPayOpt').forEach(function(opt){
+      opt.addEventListener('click', function(e){
+        e.preventDefault();
+        const input = document.getElementById('ftCoPay');
+        if(input) input.value = opt.getAttribute('data-pay') || 'cod';
+        syncPayMethodUI();
+      });
     });
+    window.ftSyncPayMethodUI = syncPayMethodUI;
+    syncPayMethodUI();
     document.getElementById('ftAdvanceWhatsApp').addEventListener('click', function(){
       sendWhatsAppAdvance();
     });
@@ -300,18 +351,25 @@
     }
   }
   function refreshPaymentOptions(){
-    const sel = document.getElementById('ftCoPay');
-    if(!sel) return;
-    const adv = codAdvance();
-    const codOpt = sel.querySelector('option[value="cod"]');
-    if(codOpt) codOpt.textContent = 'Cash on Delivery — ₹' + adv + ' advance + balance on delivery';
-    const onlineOpt = sel.querySelector('option[value="online"]');
-    if(onlineOpt) onlineOpt.textContent = 'Online payment — UPI, Card, Net Banking (Razorpay)';
-    const b = document.getElementById('ftPlaceOrder');
-    if(b && !b.disabled && sel.value === 'cod') b.textContent = codButtonLabel();
+    const noteAmt = document.getElementById('ftCodAdvanceNoteAmt');
+    if(noteAmt) noteAmt.textContent = fmt(codAdvance()) + ' advance';
+    const cardNote = document.getElementById('ftCodCardNote');
+    if(cardNote) cardNote.textContent = 'Pay ' + fmt(codAdvance()) + ' advance now, balance on delivery';
+    const onlineOpt = document.querySelector('.ftPayOpt[data-pay="online"]');
+    if (onlineOpt) onlineOpt.style.display = CONFIG.onlineEnabled ? 'flex' : 'none';
+    const payInput = document.getElementById('ftCoPay');
+    if (payInput && !CONFIG.onlineEnabled && payInput.value === 'online') payInput.value = 'cod';
+    const methods = document.getElementById('ftPayMethods');
+    if (methods) methods.style.gridTemplateColumns = CONFIG.onlineEnabled ? 'repeat(auto-fit,minmax(210px,1fr))' : '1fr';
+    if (typeof window.ftSyncPayMethodUI === 'function') window.ftSyncPayMethodUI();
+    else {
+      const b = document.getElementById('ftPlaceOrder');
+      const sel = document.getElementById('ftCoPay');
+      if(b && !b.disabled && sel && sel.value === 'cod') b.textContent = codButtonLabel();
+    }
   }
 
-  function shippingFor(subtotal){
+    function shippingFor(subtotal){
     return (CONFIG.freeShippingAbove > 0 && subtotal >= CONFIG.freeShippingAbove) ? 0 : (Number(CONFIG.shippingFee) || 0);
   }
 
@@ -398,7 +456,7 @@
       const s = document.createElement('script');
       s.src = 'https://checkout.razorpay.com/v1/checkout.js';
       s.onload = resolve;
-      s.onerror = ()=>reject(new Error('Could not load Razorpay checkout.'));
+      s.onerror = ()=>reject(new Error('Could not load the secure payment window. Please try again.'));
       document.body.appendChild(s);
     });
   }
@@ -450,7 +508,7 @@
 
       if(data.mode === 'cod_advance'){
         await loadRazorpayScript();
-        showProcessing('Pay ' + fmt(data.advanceAmount) + ' advance', 'Complete the ' + fmt(data.advanceAmount) + ' advance payment in the Razorpay window. The remaining ' + fmt(data.balanceDue) + ' is payable on delivery.');
+        showProcessing('Pay ' + fmt(data.advanceAmount) + ' advance', 'Complete the ' + fmt(data.advanceAmount) + ' advance payment securely. The remaining ' + fmt(data.balanceDue) + ' is payable on delivery.');
         const options = {
           key: data.razorpayKeyId || CONFIG.razorpayKeyId,
           amount: data.amount,
@@ -475,7 +533,7 @@
         showCodAdvanceStep(context);
       } else {
         await loadRazorpayScript();
-        showProcessing('Secure payment', 'Complete your payment in the Razorpay window. Do not close this page.');
+        showProcessing('Secure payment', 'Complete your payment securely. Do not close this page.');
         const options = {
           key: data.razorpayKeyId || CONFIG.razorpayKeyId,
           amount: data.amount,
@@ -590,7 +648,7 @@
       const isCodAdvance = checkoutData && checkoutData.mode === 'cod_advance';
       finishOrder({
         orderId: data.orderId,
-        paymentLabel: isCodAdvance ? 'Cash on Delivery (' + fmt(data.advanceAmount) + ' advance paid)' : 'Online payment (Razorpay)',
+        paymentLabel: isCodAdvance ? 'Cash on Delivery (' + fmt(data.advanceAmount) + ' advance paid)' : 'Online payment',
         paymentId: data.paymentId,
         totals: data.totals,
         shipment: data.shipment,
@@ -677,8 +735,10 @@
   function resetCheckout(){
     const form = document.getElementById('ftCheckoutForm');
     if(form) form.style.display='grid';
+    const pay = document.getElementById('ftCoPay');
+    if(pay) pay.value = 'cod';
     const btn = document.getElementById('ftPlaceOrder');
-    if(btn){ btn.disabled=false; btn.style.opacity='1'; btn.textContent = (document.getElementById('ftCoPay')||{}).value === 'cod' ? codButtonLabel() : 'Continue to payment'; }
+    if(btn){ btn.disabled=false; btn.style.opacity='1'; btn.textContent = codButtonLabel(); }
     const step = document.getElementById('ftPayStep');
     if(step) step.style.display='none';
     const advStep = document.getElementById('ftAdvanceStep');
@@ -692,6 +752,7 @@
     ['ftCoName','ftCoPhone','ftCoEmail','ftCoAddr1','ftCoAddr2','ftCoCity','ftCoState','ftCoPin','ftCoNote'].forEach(id=>{ const el=document.getElementById(id); if(el) el.value=''; });
     const err = document.getElementById('ftCoErr'); if(err) err.style.display='none';
     refreshPaymentOptions();
+    if (typeof window.ftSyncPayMethodUI === 'function') window.ftSyncPayMethodUI();
     renderCheckoutSummary();
   }
 
