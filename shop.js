@@ -101,7 +101,7 @@
             <div style="font-family:'Space Mono',monospace;font-size:11px;letter-spacing:.14em;color:#576675">YOUR CART</div>
             <div id="ftCartSub" style="font-size:13px;color:#5F6D7B;margin-top:4px">0 items</div>
           </div>
-          <button id="ftCartClose" aria-label="Close cart" style="width:40px;height:40px;border-radius:999px;border:1px solid #DCE2E9;background:#F7F8FA;cursor:pointer;font-size:20px;line-height:1;color:#2E3946">×</button>
+          <button type="button" id="ftCartClose" aria-label="Close cart" style="width:40px;height:40px;border-radius:999px;border:1px solid #DCE2E9;background:#F7F8FA;cursor:pointer;font-size:20px;line-height:1;color:#2E3946">×</button>
         </div>
         <div id="ftCartItems" style="flex:1;overflow:auto;padding:16px 20px"></div>
         <div style="border-top:1px solid #DCE2E9;padding:16px 20px;background:#F7F8FA">
@@ -117,8 +117,8 @@
             <span style="font-size:15px;color:#2E3946;font-weight:700">Total</span>
             <span id="ftCartPayable" style="font-size:22px;font-weight:700;color:#2E3946">₹40</span>
           </div>
-          <button id="ftCheckoutBtn" style="width:100%;padding:14px 16px;border:0;border-radius:6px;background:#2E3946;color:#F7F8FA;font-family:'Archivo';font-weight:700;font-size:15px;cursor:pointer">Proceed to checkout</button>
-          <button id="ftClearCart" style="width:100%;padding:10px 16px;border:0;background:transparent;color:#5F6D7B;font-family:'Archivo';font-size:13px;cursor:pointer;margin-top:6px">Clear cart</button>
+          <button type="button" id="ftCheckoutBtn" style="width:100%;padding:14px 16px;border:0;border-radius:6px;background:#2E3946;color:#F7F8FA;font-family:'Archivo';font-weight:700;font-size:15px;cursor:pointer">Proceed to checkout</button>
+          <button type="button" id="ftClearCart" style="width:100%;padding:10px 16px;border:0;background:transparent;color:#5F6D7B;font-family:'Archivo';font-size:13px;cursor:pointer;margin-top:6px">Clear cart</button>
           <div style="font-size:12px;color:#5F6D7B;margin-top:8px;line-height:1.5">Each product ₹120 &bull; Shipping ₹40 &bull; Cash on Delivery available with ₹50 advance.</div>
         </div>
       </aside>
@@ -205,19 +205,21 @@
     document.body.appendChild(wrap);
 
     document.getElementById('ftCartOverlay').addEventListener('click', closeCart);
-    document.getElementById('ftCartClose').addEventListener('click', closeCart);
-    document.getElementById('ftClearCart').addEventListener('click', clearCart);
-    document.getElementById('ftCheckoutBtn').addEventListener('click', openCheckout);
-    const itemsEl = document.getElementById('ftCartItems');
-    if(itemsEl && !itemsEl.__bound){
-      itemsEl.__bound = true;
-      itemsEl.addEventListener('click', function(e){
-        const inc = e.target.closest ? e.target.closest('[data-inc]') : null;
-        const dec = e.target.closest ? e.target.closest('[data-dec]') : null;
-        const rem = e.target.closest ? e.target.closest('[data-remove]') : null;
-        if(inc){ e.preventDefault(); addToCart(inc.getAttribute('data-inc'), 1); }
-        else if(dec){ e.preventDefault(); setQty(dec.getAttribute('data-dec'), -1); }
-        else if(rem){ e.preventDefault(); removeItem(rem.getAttribute('data-remove')); }
+    const drawer = document.getElementById('ftCartDrawer');
+    if(drawer && !drawer.__bound){
+      drawer.__bound = true;
+      drawer.addEventListener('click', function(e){
+        const t = e.target;
+        if(!t || !t.closest) return;
+        if(t.closest('#ftCartClose')){ e.preventDefault(); closeCart(); return; }
+        if(t.closest('#ftClearCart')){ e.preventDefault(); clearCart(); return; }
+        if(t.closest('#ftCheckoutBtn')){ e.preventDefault(); openCheckout(); return; }
+        const inc = t.closest('[data-inc]');
+        if(inc){ e.preventDefault(); e.stopPropagation(); addToCart(inc.getAttribute('data-inc'), 1); return; }
+        const dec = t.closest('[data-dec]');
+        if(dec){ e.preventDefault(); e.stopPropagation(); setQty(dec.getAttribute('data-dec'), -1); return; }
+        const rem = t.closest('[data-remove]');
+        if(rem){ e.preventDefault(); e.stopPropagation(); removeItem(rem.getAttribute('data-remove')); return; }
       });
     }
     document.getElementById('ftCheckoutClose').addEventListener('click', closeCheckout);
@@ -328,20 +330,18 @@
           <div style="font-size:12px;color:#6B7A8A;margin-top:4px">${fmt(item.price)} / ${item.unit}</div>
           <div style="display:flex;align-items:center;justify-content:space-between;margin-top:12px;gap:10px;flex-wrap:wrap">
             <div style="display:inline-flex;align-items:center;border:1px solid #D7DFE8;border-radius:8px;overflow:hidden;background:#fff">
-              <button data-dec="${item.id}" aria-label="Decrease quantity" style="width:32px;height:32px;border:0;background:#F7F8FA;cursor:pointer;font-size:16px;color:#2E3946">-</button>
+              <button type="button" data-dec="${item.id}" aria-label="Decrease quantity" style="width:32px;height:32px;border:0;background:#F7F8FA;cursor:pointer;font-size:16px;color:#2E3946">-</button>
               <span style="width:34px;text-align:center;font-size:13px;font-weight:700;color:#2E3946">${item.qty}</span>
-              <button data-inc="${item.id}" aria-label="Increase quantity" style="width:32px;height:32px;border:0;background:#F7F8FA;cursor:pointer;font-size:16px;color:#2E3946">+</button>
+              <button type="button" data-inc="${item.id}" aria-label="Increase quantity" style="width:32px;height:32px;border:0;background:#F7F8FA;cursor:pointer;font-size:16px;color:#2E3946">+</button>
             </div>
             <div style="display:flex;align-items:center;gap:12px">
               <span style="font-size:15px;font-weight:700;color:#2E3946">${fmt(item.price * item.qty)}</span>
-              <button data-remove="${item.id}" aria-label="Remove item" style="border:0;background:none;color:#8A96A5;cursor:pointer;font-size:12px;padding:4px;text-decoration:underline">Remove</button>
+              <button type="button" data-remove="${item.id}" aria-label="Remove item" style="border:0;background:none;color:#8A96A5;cursor:pointer;font-size:12px;padding:4px;text-decoration:underline">Remove</button>
             </div>
           </div>
         </div>
       </div>`).join('');
-    el.querySelectorAll('[data-inc]').forEach(btn=>btn.addEventListener('click', ()=>{ addToCart(btn.getAttribute('data-inc'), 1); }));
-    el.querySelectorAll('[data-dec]').forEach(btn=>btn.addEventListener('click', ()=>{ setQty(btn.getAttribute('data-dec'), -1); }));
-    el.querySelectorAll('[data-remove]').forEach(btn=>btn.addEventListener('click', ()=>{ removeItem(btn.getAttribute('data-remove')); }));
+    // Cart item actions are handled by delegated click handlers on the drawer.
   }
   function saveCartSilently(cart){
     try { localStorage.setItem('ft_cart', JSON.stringify(cart)); } catch(e){}
