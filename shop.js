@@ -63,10 +63,17 @@
 
   function addToCart(id, qty){
     qty = qty || 1;
-    const p = PRODUCTS.find(x=>x.id===id); if(!p) return;
     const cart = loadCart();
     const item = cart.find(x=>x.id===id);
-    if(item) item.qty += qty; else cart.push({id:p.id, name:p.name, price:p.price, unit:p.unit, img:p.img, qty:qty});
+    if(item) {
+      item.qty += qty;
+      saveCart(cart);
+      openCart();
+      return;
+    }
+    const p = PRODUCTS.find(x=>x.id===id);
+    if(!p) return;
+    cart.push({id:p.id, name:p.name, price:p.price, unit:p.unit, img:p.img, qty:qty});
     saveCart(cart);
     openCart();
   }
@@ -201,6 +208,18 @@
     document.getElementById('ftCartClose').addEventListener('click', closeCart);
     document.getElementById('ftClearCart').addEventListener('click', clearCart);
     document.getElementById('ftCheckoutBtn').addEventListener('click', openCheckout);
+    const itemsEl = document.getElementById('ftCartItems');
+    if(itemsEl && !itemsEl.__bound){
+      itemsEl.__bound = true;
+      itemsEl.addEventListener('click', function(e){
+        const inc = e.target.closest ? e.target.closest('[data-inc]') : null;
+        const dec = e.target.closest ? e.target.closest('[data-dec]') : null;
+        const rem = e.target.closest ? e.target.closest('[data-remove]') : null;
+        if(inc){ e.preventDefault(); addToCart(inc.getAttribute('data-inc'), 1); }
+        else if(dec){ e.preventDefault(); setQty(dec.getAttribute('data-dec'), -1); }
+        else if(rem){ e.preventDefault(); removeItem(rem.getAttribute('data-remove')); }
+      });
+    }
     document.getElementById('ftCheckoutClose').addEventListener('click', closeCheckout);
     document.getElementById('ftCheckoutBackdrop').addEventListener('click', closeCheckout);
     document.getElementById('ftPlaceOrder').addEventListener('click', placeOrder);
