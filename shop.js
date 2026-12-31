@@ -148,9 +148,10 @@
     if(document.getElementById('ftCartDrawer')) return;
     const wrap = document.createElement('div');
     const states = ['Andhra Pradesh','Arunachal Pradesh','Assam','Bihar','Chhattisgarh','Goa','Gujarat','Haryana','Himachal Pradesh','Jharkhand','Karnataka','Kerala','Madhya Pradesh','Maharashtra','Manipur','Meghalaya','Mizoram','Nagaland','Odisha','Punjab','Rajasthan','Sikkim','Tamil Nadu','Telangana','Tripura','Uttar Pradesh','Uttarakhand','West Bengal','Andaman and Nicobar Islands','Chandigarh','Dadra and Nagar Haveli and Daman and Diu','Delhi','Jammu and Kashmir','Ladakh','Lakshadweep','Puducherry'];
-    const inp = 'width:100%;padding:12px 14px;border:1px solid #DCE2E9;border-radius:6px;font:inherit;color:#2E3946;background:#FFFFFF;box-sizing:border-box';
-    const lbl = 'display:grid;gap:6px;font-size:13px;font-weight:600;color:#4A5867';
+    const inp = 'width:100%;min-width:0;height:40px;padding:0 12px;border:1px solid #DCE2E9;border-radius:6px;font:inherit;color:#2E3946;background:#FFFFFF;box-sizing:border-box';
+    const lbl = 'display:grid;gap:4px;min-width:0;font-size:13px;font-weight:600;color:#4A5867';
     wrap.innerHTML = `
+      <style>.ftCoRow{display:grid;gap:10px;grid-template-columns:repeat(2,minmax(0,1fr))}.ftCoRow3{grid-template-columns:repeat(3,minmax(0,1fr))}@media(max-width:699px){.ftCoWho{grid-template-columns:repeat(2,minmax(0,1fr))}.ftCoName{grid-column:1/-1}.ftCoAddr{grid-template-columns:minmax(0,1fr)}#ftCheckoutForm input,#ftCheckoutForm select{font-size:16px!important}}</style>
       <div id="ftCartOverlay" style="position:fixed;inset:0;background:rgba(46,57,70,.45);z-index:10010;opacity:0;pointer-events:none;transition:opacity .25s"></div>
       <aside id="ftCartDrawer" aria-label="Shopping cart" style="position:fixed;top:0;right:0;bottom:0;width:min(420px,calc(100vw - 24px));background:#F7F8FA;z-index:10020;transform:translateX(110%);transition:transform .28s cubic-bezier(.16,1,.3,1);box-shadow:-10px 0 40px rgba(46,57,70,.12);display:flex;flex-direction:column;font-family:'Archivo',system-ui,sans-serif">
         <div style="padding:22px 20px 18px;border-bottom:1px solid #DCE2E9;background:linear-gradient(180deg,#FFFFFF 0%,#F7F8FA 100%)">
@@ -206,33 +207,34 @@
       </aside>
       <div id="ftCheckoutModal" style="position:fixed;inset:0;z-index:10030;display:none;align-items:center;justify-content:center;padding:20px">
         <div id="ftCheckoutBackdrop" style="position:absolute;inset:0;background:rgba(46,57,70,.5)"></div>
-        <div class="ftSheetPanel" style="position:relative;background:#F7F8FA;width:min(620px,100%);max-height:calc(100vh - 40px);overflow:auto;border-radius:10px;padding:24px;box-shadow:0 20px 60px rgba(46,57,70,.2);font-family:'Archivo',system-ui,sans-serif">
-          <div style="display:flex;justify-content:space-between;align-items:flex-start;gap:16px;margin-bottom:18px">
+        <div class="ftSheetPanel" style="position:relative;background:#F7F8FA;width:min(620px,100%);max-height:calc(100vh - 40px);overflow:auto;border-radius:10px;padding:20px;box-shadow:0 20px 60px rgba(46,57,70,.2);font-family:'Archivo',system-ui,sans-serif">
+          <div style="display:flex;justify-content:space-between;align-items:flex-start;gap:16px;margin-bottom:10px">
             <div>
-              <div style="font-family:'Space Mono',monospace;font-size:11px;letter-spacing:.14em;color:#576675">CHECKOUT</div>
-              <h3 style="margin:8px 0 0;font-size:24px;color:#2E3946">Delivery &amp; payment</h3>
-              <p style="margin:8px 0 0;font-size:14px;line-height:1.6;color:#5F6D7B">Details marked * are required to create your shipment with Shiprocket.</p>
+              <h3 style="margin:0;font-size:20px;color:#2E3946">Delivery &amp; payment</h3>
+              <p style="margin:2px 0 0;font-size:12px;color:#5F6D7B">Fields marked * are required.</p>
             </div>
             <button id="ftCheckoutClose" aria-label="Close" style="width:38px;height:38px;border-radius:999px;border:1px solid #DCE2E9;background:#F7F8FA;cursor:pointer;font-size:20px;color:#2E3946">×</button>
           </div>
-          <div id="ftCheckoutForm" style="display:grid;gap:12px">
-            <label style="${lbl}">Full name *<input id="ftCoName" style="${inp}" placeholder="Your full name" autocomplete="name"></label>
-            <div style="display:grid;grid-template-columns:1fr 1fr;gap:12px">
+          <div id="ftCheckoutForm" style="display:grid;gap:10px">
+            <div class="ftCoRow ftCoRow3 ftCoWho">
+            <label class="ftCoName" style="${lbl}">Full name *<input id="ftCoName" style="${inp}" placeholder="Your full name" autocomplete="name"></label>
               <label style="${lbl}">Phone number *<input id="ftCoPhone" style="${inp}" placeholder="10-digit mobile" type="tel" inputmode="numeric" maxlength="15" autocomplete="tel"></label>
               <label style="${lbl}">Email address *<input id="ftCoEmail" style="${inp}" placeholder="you@example.com" type="email" autocomplete="email"></label>
             </div>
+            <div class="ftCoRow ftCoAddr">
             <label style="${lbl}">Address line 1 *<input id="ftCoAddr1" style="${inp}" placeholder="House / Flat no., street, area" autocomplete="address-line1"></label>
-            <label style="${lbl}">Address line 2 / Landmark<input id="ftCoAddr2" style="${inp}" placeholder="Landmark, nearby area (optional)" autocomplete="address-line2"></label>
-            <div style="display:grid;grid-template-columns:1.3fr 1fr .8fr;gap:12px">
+            <label style="${lbl}">Landmark (optional)<input id="ftCoAddr2" style="${inp}" placeholder="Nearby landmark" autocomplete="address-line2"></label>
+            </div>
+            <div class="ftCoRow ftCoRow3">
               <label style="${lbl}">City *<input id="ftCoCity" style="${inp}" placeholder="City" autocomplete="address-level2"></label>
               <label style="${lbl}">State *<select id="ftCoState" style="${inp}" autocomplete="address-level1"><option value="">Select state</option>${states.map(s=>'<option value="'+s+'">'+s+'</option>').join('')}</select></label>
               <label style="${lbl}">Pincode *<input id="ftCoPin" style="${inp}" placeholder="6 digits" inputmode="numeric" maxlength="6" autocomplete="postal-code"></label>
             </div>
-            <div style="display:grid;gap:8px">
+            <div style="display:grid;gap:6px">
               <div style="font-size:13px;font-weight:600;color:#4A5867">Payment method</div>
               <input type="hidden" id="ftCoPay" value="cod">
               <div id="ftPayMethods" style="display:grid;grid-template-columns:repeat(auto-fit,minmax(210px,1fr));gap:10px">
-                <label class="ftPayOpt" data-pay="cod" style="position:relative;display:flex;gap:12px;align-items:flex-start;padding:14px;border:1.5px solid #2E3946;border-radius:10px;background:#F3F7FB;cursor:pointer">
+                <label class="ftPayOpt" data-pay="cod" style="position:relative;display:flex;gap:12px;align-items:center;padding:9px 12px;border:1.5px solid #2E3946;border-radius:10px;background:#F3F7FB;cursor:pointer">
                   <input type="radio" name="ftPayMethod" value="cod" checked style="position:absolute;opacity:0;pointer-events:none">
                   <span style="width:38px;height:38px;border-radius:10px;background:#2E3946;color:#fff;display:flex;align-items:center;justify-content:center;flex:0 0 38px">
                     <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="6" width="20" height="12" rx="2"/><circle cx="12" cy="12" r="2.5"/><path d="M6 12h.01M18 12h.01"/></svg>
@@ -242,7 +244,7 @@
                     <span id="ftCodCardNote" style="display:block;font-size:12px;color:#5F6D7B;margin-top:3px;line-height:1.45">Pay when your order arrives</span>
                   </span>
                 </label>
-                <label class="ftPayOpt" data-pay="online" style="position:relative;display:flex;gap:12px;align-items:flex-start;padding:14px;border:1.5px solid #DCE2E9;border-radius:10px;background:#FFFFFF;cursor:pointer">
+                <label class="ftPayOpt" data-pay="online" style="position:relative;display:flex;gap:12px;align-items:center;padding:9px 12px;border:1.5px solid #DCE2E9;border-radius:10px;background:#FFFFFF;cursor:pointer">
                   <input type="radio" name="ftPayMethod" value="online" style="position:absolute;opacity:0;pointer-events:none">
                   <span style="width:38px;height:38px;border-radius:10px;background:#EEF3F7;color:#2E3946;display:flex;align-items:center;justify-content:center;flex:0 0 38px">
                     <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="5" width="20" height="14" rx="2"/><path d="M2 10h20"/></svg>
@@ -253,16 +255,12 @@
                   </span>
                 </label>
               </div>
-              <div id="ftCodAdvanceNote" style="display:flex;align-items:flex-start;gap:10px;padding:12px 14px;border-radius:8px;background:#F7F8FA;border:1px solid #DCE2E9;color:#4A5867;font-size:13px;line-height:1.6">
-                <span style="width:28px;height:28px;border-radius:999px;background:#2E3946;color:#fff;display:inline-flex;align-items:center;justify-content:center;flex:0 0 28px;font-size:13px;font-weight:700">₹</span>
-                <span><strong style="color:#2E3946" id="ftCodAdvanceNoteAmt">₹50 advance</strong> is payable now to confirm Cash on Delivery. The remaining amount is paid at delivery.</span>
-              </div>
             </div>
             <label style="${lbl}">Delivery note (optional)<input id="ftCoNote" style="${inp}" placeholder="Any delivery instructions"></label>
           </div>
-          <div id="ftCoSummary" style="margin-top:16px;padding:14px;background:#FFFFFF;border:1px solid #DCE2E9;border-radius:8px;font-size:14px;color:#4A5867"></div>
+          <div id="ftCoSummary" style="margin-top:10px;padding:10px 12px;background:#FFFFFF;border:1px solid #DCE2E9;border-radius:8px;font-size:14px;color:#4A5867"></div>
           <div id="ftCoErr" style="display:none;margin-top:10px;color:#B42318;font-size:13px"></div>
-          <button id="ftPlaceOrder" style="margin-top:16px;width:100%;padding:14px 16px;border:0;border-radius:6px;background:#2E3946;color:#F7F8FA;font-family:'Archivo';font-weight:700;font-size:15px;cursor:pointer">Continue &mdash; pay ₹50 advance</button>
+          <button id="ftPlaceOrder" style="margin-top:10px;width:100%;padding:12px 16px;border:0;border-radius:6px;background:#2E3946;color:#F7F8FA;font-family:'Archivo';font-weight:700;font-size:15px;cursor:pointer">Continue &mdash; pay ₹50 advance</button>
           <div id="ftAdvanceStep" style="display:none;margin-top:16px;padding:18px;border:1px solid #2E3946;border-radius:10px;background:#FFFFFF">
             <div style="font-family:'Space Mono',monospace;font-size:11px;letter-spacing:.14em;color:#576675">₹50 ADVANCE REQUIRED</div>
             <div id="ftAdvanceTitle" style="margin-top:8px;font-size:18px;font-weight:700;color:#2E3946">Confirm your Cash on Delivery order</div>
@@ -544,17 +542,13 @@
     const balance = Math.max(0, total - advance);
     const el = document.getElementById('ftCoSummary');
     if(!el) return;
-    el.innerHTML = cart.map(i=>`<div style="display:flex;justify-content:space-between;gap:12px;padding:4px 0"><span>${escapeHtml(i.name)} × ${i.qty} (${fmt(i.price)} each)</span><strong>${fmt(i.price*i.qty)}</strong></div>`).join('')
-      + `<div style="display:flex;justify-content:space-between;gap:12px;padding-top:8px;margin-top:6px;border-top:1px solid #E8EDF3;color:#5F6D7B"><span>Items total</span><span>${fmt(subtotal)}</span></div>`
+    el.innerHTML = cart.map(i=>`<div style="display:flex;justify-content:space-between;gap:12px;padding:1px 0"><span>${escapeHtml(i.name)} × ${i.qty} (${fmt(i.price)} each)</span><strong>${fmt(i.price*i.qty)}</strong></div>`).join('')
+      + (cart.length > 1 || t.discount > 0 ? `<div style="display:flex;justify-content:space-between;gap:12px;color:#5F6D7B"><span>Items total</span><span>${fmt(subtotal)}</span></div>` : '')
       + (t.discount > 0 ? `<div style="display:flex;justify-content:space-between;gap:12px;color:#067647"><span>Discount (${escapeHtml(appliedCoupon())})</span><span>-${fmt(t.discount)}</span></div>` : '')
-      + `<div style="display:flex;justify-content:space-between;gap:12px;padding-top:8px;margin-top:6px;border-top:1px solid #E8EDF3;color:#5F6D7B"><span>Shipping</span><span>${shipping===0?'FREE':fmt(shipping)}</span></div>`
-      + `<div style="display:flex;justify-content:space-between;gap:12px;padding-top:8px;margin-top:6px;border-top:1px solid #E8EDF3;color:#5F6D7B"><span>Tax</span><span>${fmt(t.tax)}</span></div>`
-      + `<div style="display:flex;justify-content:space-between;gap:12px;padding-top:10px;margin-top:8px;border-top:1px solid #DCE2E9;font-weight:700;color:#2E3946"><span>Order total</span><span>${fmt(total)}</span></div>`
-      + (isCod && advance > 0 ? `<div style="margin-top:10px;padding:10px 12px;background:#F3F7FB;border:1px solid #DCE2E9;border-radius:6px">
-          <div style="display:flex;justify-content:space-between;font-weight:700;color:#2E3946"><span>Advance to pay now</span><span>${fmt(advance)}</span></div>
-          <div style="display:flex;justify-content:space-between;color:#5F6D7B;margin-top:4px"><span>Balance on delivery</span><span>${fmt(balance)}</span></div>
-          <div style="font-size:12px;color:#5F6D7B;margin-top:6px">Cash on Delivery is confirmed after the ${fmt(advance)} advance is paid.</div>
-        </div>` : '')
+      + `<div style="display:flex;justify-content:space-between;gap:12px;color:#5F6D7B"><span>Shipping</span><span>${shipping===0?'FREE':fmt(shipping)}</span></div>`
+      + (t.tax > 0 ? `<div style="display:flex;justify-content:space-between;gap:12px;color:#5F6D7B"><span>Tax</span><span>${fmt(t.tax)}</span></div>` : '')
+      + `<div style="display:flex;justify-content:space-between;gap:12px;padding-top:6px;margin-top:6px;border-top:1px solid #DCE2E9;font-weight:700;color:#2E3946"><span>Order total</span><span>${fmt(total)}</span></div>`
+      + (isCod && advance > 0 ? `<div style="display:flex;justify-content:space-between;gap:12px;margin-top:6px;padding:7px 10px;background:#F3F7FB;border-radius:6px;font-size:13px"><strong style="color:#2E3946">Advance to pay now ${fmt(advance)}</strong><span>Balance on delivery ${fmt(balance)}</span></div>` : '')
       + (CONFIG.freeShippingAbove > 0 && subtotal < CONFIG.freeShippingAbove ? `<div style="font-size:12px;color:#5F6D7B;margin-top:6px">Add ${fmt(CONFIG.freeShippingAbove - subtotal)} more for free shipping.</div>` : '');
   }
 

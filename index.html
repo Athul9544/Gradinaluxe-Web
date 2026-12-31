@@ -276,25 +276,25 @@
   </section>
 
 
-  <section class="homeGallery" aria-label="Gradina in everyday spaces" style="background:#F7F8FA;padding:clamp(12px,1.8vw,22px) clamp(16px,4vw,48px)">
-    <div class="hgGrid" style="max-width:min(720px,100%);margin:0 auto">
-      <div style="display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:clamp(8px,1.2vw,12px)">
-        <div class="hgItem" data-full="images/home-gallery-1.webp" role="button" aria-label="Open image 1" style="background:#DCE2E9;border-radius:8px;overflow:hidden;aspect-ratio:16/10;max-height:30vh;cursor:pointer;position:relative">
-          <img src="images/home-gallery-1.webp" alt="Gradina tissue in car console" loading="lazy" draggable="false" style="width:100%;height:100%;object-fit:cover;display:block;pointer-events:none;-webkit-user-drag:none">
+  <section class="homeGallery" aria-label="Gradina in everyday spaces" style="background:#F7F8FA;padding:0">
+    <div class="hgGrid">
+      <div class="hgFull">
+        <div class="hgItem" data-full="images/home-gallery-1.webp" role="button" aria-label="Open image 1" style="background:#DCE2E9;overflow:hidden;min-height:0;cursor:pointer;position:relative">
+          <picture><source media="(min-aspect-ratio:5/4)" srcset="images/home-gallery-1-wide.webp"><img src="images/home-gallery-1.webp" alt="Gradina tissue in car console" loading="lazy" draggable="false" style="width:100%;height:100%;object-fit:cover;object-position:70% 90%;display:block;pointer-events:none;-webkit-user-drag:none"></picture>
         </div>
-        <div class="hgItem" data-full="images/home-gallery-2.webp" role="button" aria-label="Open image 2" style="background:#DCE2E9;border-radius:8px;overflow:hidden;aspect-ratio:16/10;max-height:30vh;cursor:pointer;position:relative">
-          <img src="images/home-gallery-2.webp" alt="Gradina tissue in car interior" loading="lazy" draggable="false" style="width:100%;height:100%;object-fit:cover;display:block;pointer-events:none;-webkit-user-drag:none">
+        <div class="hgItem" data-full="images/home-gallery-2.webp" role="button" aria-label="Open image 2" style="background:#DCE2E9;overflow:hidden;min-height:0;cursor:pointer;position:relative">
+          <picture><source media="(min-aspect-ratio:5/4)" srcset="images/home-gallery-2-wide.webp"><img src="images/home-gallery-2.webp" alt="Gradina tissue in car interior" loading="lazy" draggable="false" style="width:100%;height:100%;object-fit:cover;object-position:39% 72%;display:block;pointer-events:none;-webkit-user-drag:none"></picture>
         </div>
-        <div class="hgItem" data-full="images/home-gallery-3.webp" role="button" aria-label="Open image 3" style="background:#DCE2E9;border-radius:8px;overflow:hidden;aspect-ratio:16/10;max-height:30vh;cursor:pointer;position:relative">
-          <img src="images/home-gallery-3.webp" alt="Gradina tissue premium car console" loading="lazy" draggable="false" style="width:100%;height:100%;object-fit:cover;display:block;pointer-events:none;-webkit-user-drag:none">
+        <div class="hgItem" data-full="images/home-gallery-3.webp" role="button" aria-label="Open image 3" style="background:#DCE2E9;overflow:hidden;min-height:0;cursor:pointer;position:relative">
+          <picture><source media="(min-aspect-ratio:5/4)" srcset="images/home-gallery-3-wide.webp"><img src="images/home-gallery-3.webp" alt="Gradina tissue premium car console" loading="lazy" draggable="false" style="width:100%;height:100%;object-fit:cover;object-position:74% 72%;display:block;pointer-events:none;-webkit-user-drag:none"></picture>
         </div>
-        <div class="hgItem" data-full="images/home-gallery-4.webp" role="button" aria-label="Open image 4" style="background:#DCE2E9;border-radius:8px;overflow:hidden;aspect-ratio:16/10;max-height:30vh;cursor:pointer;position:relative">
-          <img src="images/home-gallery-4.webp" alt="Gradina tissue in car door pocket" loading="lazy" draggable="false" style="width:100%;height:100%;object-fit:cover;display:block;pointer-events:none;-webkit-user-drag:none">
+        <div class="hgItem" data-full="images/home-gallery-4.webp" role="button" aria-label="Open image 4" style="background:#DCE2E9;overflow:hidden;min-height:0;cursor:pointer;position:relative">
+          <picture><source media="(min-aspect-ratio:5/4)" srcset="images/home-gallery-4-wide.webp"><img src="images/home-gallery-4.webp" alt="Gradina tissue in car door pocket" loading="lazy" draggable="false" style="width:100%;height:100%;object-fit:cover;object-position:37% 86%;display:block;pointer-events:none;-webkit-user-drag:none"></picture>
         </div>
       </div>
     </div>
   </section>
-  <style>@media (max-width:600px){.homeGallery .hgItem{aspect-ratio:1/1;max-height:none}}</style>
+  <style>.hgFull{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));grid-template-rows:repeat(2,minmax(0,1fr));gap:3px;padding:3px;box-sizing:border-box;background:#F7F8FA;width:100%;height:100vh;height:100svh}.hgFull picture{display:block;width:100%;height:100%}@media(min-aspect-ratio:5/4){.hgFull img{object-position:center!important}}</style>
 
   <div id="hgPreview" aria-hidden="true" style="position:fixed;inset:0;z-index:12000;display:none;align-items:center;justify-content:center;padding:18px;background:rgba(20,24,29,.55);backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px);touch-action:none">
     <img id="hgPreviewImg" src="" alt="Preview" style="width:min(92vw,520px);max-height:82vh;height:auto;object-fit:cover;display:block;background:#fff;border-radius:16px;box-shadow:0 24px 70px rgba(0,0,0,.35);transform:scale(.96);opacity:0;transition:transform .18s ease,opacity .18s ease">

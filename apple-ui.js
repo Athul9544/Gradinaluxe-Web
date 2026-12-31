@@ -129,7 +129,7 @@
     '#ftCheckoutModal[data-open="1"] .ftSheetPanel{opacity:1;transform:translateY(0)}',
     '@media(min-width:700px){',
     '  #ftCheckoutModal{align-items:center;padding:20px}',
-    '  .ftSheetPanel{border-radius:24px!important;max-height:calc(100vh - 40px)!important}',
+    '  .ftSheetPanel{width:min(720px,100%)!important;border-radius:24px!important;max-height:calc(100vh - 40px)!important}',
     '}',
 
     /* Reduced motion: slides become gentle cross-fades. */
